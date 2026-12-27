@@ -28,6 +28,8 @@ static struct
 static struct { float menubar_opacity; } g_window_manager;
 static int g_mouse_state, g_event_loop, g_connection;
 
+static volatile bool __pending_synthesized_gesture;
+
 static bool goldengate;
 static uint64_t overlay_sid;
 static int space_type;
@@ -93,6 +95,7 @@ static void reset(void)
     space_name = "SpacesBarWindowController";
     names_copied = names_released = 0;
     post_count = signal_count = 0;
+    __pending_synthesized_gesture = false;
     g_window_manager.menubar_opacity = 1.0f;
 }
 
