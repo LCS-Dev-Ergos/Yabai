@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- With SIP enabled, `space --focus` fails with a message while the previous switch is still under way, instead of reporting success for a switch that did not happen
+
+### Fixed
+- yabai recognizes the macOS version everywhere again. Since 8.0.0-lcs.1 only its event handlers did: at startup it did not observe Dock for Mission Control nor subscribe to created and destroyed Spaces and destroyed windows, and it read window sub-levels with the request of an older macOS
+- Mission Control is detected on macOS 27 (upstream [#2851](https://github.com/asmvik/yabai/issues/2851), [#2856](https://github.com/asmvik/yabai/issues/2856))
+- With SIP enabled, `space --focus` in quick succession no longer leaves the desktop black for several seconds (upstream [#2823](https://github.com/asmvik/yabai/issues/2823))
+- The synthesized event that focuses a window follows upstream's correction ([#2816](https://github.com/asmvik/yabai/issues/2816), [#1355](https://github.com/asmvik/yabai/issues/1355))
+- Memory leaks when looking for the windows of inactive Spaces, when looking for the window under the pointer, and when a rule assigns a scratchpad
 
 ## [8.0.3] - 2026-11-26
 ### Fixed
