@@ -12,6 +12,18 @@ int main(void)
     assert(post_count == 2 && posted[1] == MISSION_CONTROL_EXIT);
     destroy(40);
     assert(post_count == 2 && signal_count == 0);
+    assert(names_copied == 1 && names_released == 1);
+
+    // Any other Space of the same type, or one already gone, is not it.
+    reset();
+    space_name = "Overlay";
+    create(45);
+    destroy(45);
+    assert(post_count == 0 && names_copied == 1 && names_released == 1);
+    space_name = NULL;
+    create(46);
+    destroy(46);
+    assert(post_count == 0);
 
     // Older releases report it through Dock's accessibility notifications.
     reset();
