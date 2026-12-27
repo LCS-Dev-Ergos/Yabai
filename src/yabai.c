@@ -36,6 +36,10 @@ struct mouse_state g_mouse_state;
 struct event_loop g_event_loop;
 void *g_workspace_context;
 
+#define SUPPORT_MACOS_VERSION(name, major_version) bool _workspace_is_macos_version_##name;
+    SUPPORTED_MACOS_VERSION_LIST
+#undef SUPPORT_MACOS_VERSION
+
 enum mission_control_mode g_mission_control_mode;
 double g_cv_host_clock_frequency;
 int g_layer_normal_window_level;
