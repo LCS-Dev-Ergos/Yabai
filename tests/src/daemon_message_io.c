@@ -290,3 +290,43 @@ TEST_FUNC(daemon_message_busy,
     g_message_loop.pending = saved_pending;
 });
 
+// An admitted connection the event queue cannot take is answered with the
+// reason and stops counting; a dropped event releases what it carries.
+TEST_FUNC(daemon_message_queue_full,
+{
+    struct event_loop loop = {0};
+    TEST_CHECK(event_loop_init(&loop), true);
+    // A ring that cannot double any more: the next event is dropped.
+    uint32_t saved_capacity = loop.queue.capacity;
+    loop.queue.capacity = loop.queue.count = UINT32_MAX / 2 + 1;
+
+    int sockets[2];
+    int saved_pending = g_message_loop.pending;
+    TEST_CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0);
+    fcntl(sockets[0], F_SETFL, O_NONBLOCK); // A connection left open must fail, not hang.
+    g_message_loop.pending = 1;
+    event_loop_post(&loop, DAEMON_MESSAGE, NULL, sockets[1]);
+    TEST_CHECK(g_message_loop.pending, 0);
+
+    char reply[64] = {0};
+    char rest[4];
+    int count = (int) read(sockets[0], reply, sizeof(reply) - 1);
+    int closed = (int) read(sockets[0], rest, sizeof(rest));
+    TEST_CHECK(count > 0, true);
+    TEST_CHECK(strcmp(reply, FAILURE_MESSAGE "the event queue is full\n"), 0);
+    TEST_CHECK(closed, 0);
+    close(sockets[0]);
+
+    CFMutableArrayRef carried = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
+    CFRetain(carried);
+    event_loop_post(&loop, MOUSE_DOWN, (void *) carried, 0);
+    TEST_CHECK((int) CFGetRetainCount(carried), 1);
+    CFRelease(carried);
+
+    loop.queue.count = 0;
+    loop.queue.capacity = saved_capacity;
+    free(loop.queue.events);
+    pthread_mutex_destroy(&loop.queue.lock);
+    dispatch_release(loop.semaphore);
+    g_message_loop.pending = saved_pending;
+});
