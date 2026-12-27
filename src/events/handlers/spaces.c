@@ -72,6 +72,7 @@ static EVENT_HANDLER(SLS_SPACE_DESTROYED)
 static EVENT_HANDLER(SPACE_CHANGED)
 {
     SPACE_DIAG("space_changed_begin");
+    __atomic_store_n(&__pending_synthesized_gesture, false, __ATOMIC_RELEASE);
     space_navigation_snapshot_space_changed();
     g_space_manager.last_space_id = g_space_manager.current_space_id;
     // The space notification describes WindowServer state. Asking the front

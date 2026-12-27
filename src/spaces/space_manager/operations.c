@@ -275,6 +275,10 @@ bool space_manager_focus_space_using_gesture(uint32_t new_did, uint64_t new_sid)
         return true;
     }
 
+    // A gesture posted before the previous one has changed the space can leave
+    // the display black for seconds. SPACE_CHANGED clears the flag.
+    if (!__sync_bool_compare_and_swap(&__pending_synthesized_gesture, false, true)) return false;
+
     CGPoint point = display_center(new_did);
     uint32_t cur_did = display_manager_cursor_display_id();
 
@@ -293,7 +297,10 @@ bool space_manager_focus_space_using_gesture(uint32_t new_did, uint64_t new_sid)
     //
 
     CGEventRef event_dock_control = CGEventCreate(NULL);
-    if (!event_dock_control) return false;
+    if (!event_dock_control) {
+        __atomic_store_n(&__pending_synthesized_gesture, false, __ATOMIC_RELEASE);
+        return false;
+    }
 
     float sign = (new_index - cur_index) > 0 ? 1.0 : -1.0;
     CGEventSetIntegerValueField(event_dock_control, /* kCGSEventTypeField            */  55, /* kCGSEventDockControl       */ 30);
@@ -341,8 +348,8 @@ enum space_op_error space_manager_focus_space(uint64_t sid)
         if (focus_display) {
             display_manager_focus_display(new_did, sid);
         }
-    } else {
-        space_manager_focus_space_using_gesture(new_did, sid);
+    } else if (!space_manager_focus_space_using_gesture(new_did, sid)) {
+        return SPACE_OP_ERROR_DISPLAY_IS_ANIMATING;
     }
 
     return SPACE_OP_ERROR_SUCCESS;

@@ -45,6 +45,13 @@ int main(void)
     create(44);
     assert(post_count == 0 && signal_count == 1);
 
-    puts("spaces: Mission Control follows its own Space");
+    // A Space change ends the wait of a synthesized switch.
+    reset();
+    __pending_synthesized_gesture = true;
+    EVENT_HANDLER_SPACE_CHANGED(NULL, 0);
+    assert(!__pending_synthesized_gesture);
+    assert(g_space_manager.current_space_id == 7 && signal_count == 1);
+
+    puts("spaces: Mission Control follows its own Space, a Space change allows the next switch");
     return 0;
 }
