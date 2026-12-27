@@ -33,9 +33,18 @@ static EVENT_HANDLER(SLS_SPACE_CREATED)
         space_manager_find_view(&g_space_manager, sid);
         event_signal_push(SIGNAL_SPACE_CREATED, context);
     } else if (type == 3 && workspace_is_macos_goldengate()) {
-        debug("%s: mission control entered %lld\n", __FUNCTION__, sid);
-        mission_control_sid = sid;
-        event_loop_post(&g_event_loop, MISSION_CONTROL_SHOW_ALL_WINDOWS, NULL, 0);
+        // Dock and other applications create Spaces of this type too; the
+        // name is missing when the Space is already gone.
+        CFStringRef name = SLSSpaceCopyName(g_connection, sid);
+        if (!name) return;
+
+        if (CFEqual(name, CFSTR("SpacesBarWindowController"))) {
+            debug("%s: mission control entered %lld\n", __FUNCTION__, sid);
+            mission_control_sid = sid;
+            event_loop_post(&g_event_loop, MISSION_CONTROL_SHOW_ALL_WINDOWS, NULL, 0);
+        }
+
+        CFRelease(name);
     }
 }
 
