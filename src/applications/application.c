@@ -184,8 +184,8 @@ CFArrayRef application_window_list(struct application *application)
 
 struct application *application_create(struct process *process)
 {
-    struct application *application = malloc(sizeof(struct application));
-    memset(application, 0, sizeof(struct application));
+    struct application *application = calloc(1, sizeof(struct application));
+    if (!application) return NULL;
 
     application->ref = AXUIElementCreateApplication(process->pid);
     application->psn = process->psn;

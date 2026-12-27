@@ -142,6 +142,10 @@ static EVENT_HANDLER(APPLICATION_LAUNCHED)
     if (application) { APP_LAUNCH_DIAG("already_present", 0); return; }
     application = application_create(process);
     APP_LAUNCH_DIAG("create_end", 0);
+    if (!application) {
+        warn("%s: could not allocate %s (%d)\n", __FUNCTION__, process->name, process->pid);
+        return;
+    }
 
     if (!application_observe(application)) {
         APP_LAUNCH_DIAG("observe_failed", application->ax_retry);
