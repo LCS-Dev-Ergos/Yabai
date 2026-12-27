@@ -182,6 +182,11 @@ target_compile_options(focus_tests PRIVATE -UNDEBUG ${YABAI_SANITIZE_FLAGS})
 target_link_options(focus_tests PRIVATE ${YABAI_SANITIZE_FLAGS})
 add_test(NAME focus_tests COMMAND focus_tests)
 
+add_executable(space_event_tests tests/events/spaces.c)
+target_compile_options(space_event_tests PRIVATE -UNDEBUG ${YABAI_SANITIZE_FLAGS})
+target_link_options(space_event_tests PRIVATE ${YABAI_SANITIZE_FLAGS})
+add_test(NAME space_event_tests COMMAND space_event_tests)
+
 # Two units, as the daemon has: one sets a macOS version flag, one reads it.
 add_executable(version_flags_tests tests/events/version_flags.c tests/events/version_flags_reader.m)
 target_compile_options(version_flags_tests PRIVATE -UNDEBUG -fno-objc-arc ${YABAI_SANITIZE_FLAGS})
