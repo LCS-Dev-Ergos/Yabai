@@ -234,4 +234,54 @@ TEST_FUNC(application_observation, {
     application_unobserve(application);
     application_destroy(application);
     ax_retry_process = NULL;
+
+    // A window freed while its AX notifications are still queued: the events
+    // name the window by id, so their handlers find nothing instead of reading
+    // freed memory (caught by ASan in the sanitize preset).
+    struct window_manager saved_window_manager = g_window_manager;
+    struct event_loop saved_event_loop = g_event_loop;
+    memset(&g_window_manager, 0, sizeof(g_window_manager));
+    memset(&g_event_loop, 0, sizeof(g_event_loop));
+    table_init(&g_window_manager.window, 7, hash_wm, compare_wm);
+    table_init(&g_window_manager.managed_window, 7, hash_wm, compare_wm);
+    TEST_CHECK(event_loop_init(&g_event_loop), true);
+
+    test_ax_reset(-1, kAXErrorSuccess, kAXErrorSuccess);
+    application = test_ax_application();
+    TEST_CHECK(test_ax_observer_create(getpid(), application_notification_handler, &application->observer_ref), kAXErrorSuccess);
+    application->is_observing = true;
+    ax_timeout = 0.25f;
+
+    struct window *window = calloc(1, sizeof(*window));
+    window->application = application;
+    window->ref = AXUIElementCreateApplication(getpid());
+    window->id = 501;
+    window_manager_add_window(&g_window_manager, window);
+    void *refcon = (void *)(uintptr_t) window->id; // as window_observe registers it
+
+    AXUIElementRef element = AXUIElementCreateApplication(getpid());
+    application_notification_handler(application->observer_ref, element, kAXWindowMiniaturizedNotification, refcon);
+    EVENT_HANDLER_SLS_WINDOW_DESTROYED((void *)(intptr_t) 501, 0);
+    TEST_CHECK(window_manager_find_window(&g_window_manager, 501) == NULL, true);
+    application_notification_handler(application->observer_ref, element, kAXUIElementDestroyedNotification, refcon);
+
+    int handled = 0;
+    struct event event;
+    while (event_queue_pop(&g_event_loop.queue, &event)) {
+        if (event.type == WINDOW_MINIMIZED) EVENT_HANDLER_WINDOW_MINIMIZED(event.context, event.param1);
+        if (event.type == WINDOW_DESTROYED) EVENT_HANDLER_WINDOW_DESTROYED(event.context, event.param1);
+        ++handled;
+    }
+    TEST_CHECK(handled, 2);
+    CFRelease(element);
+
+    application_unobserve(application);
+    application_destroy(application);
+    table_free(&g_window_manager.managed_window);
+    table_free(&g_window_manager.window);
+    free(g_event_loop.queue.events);
+    pthread_mutex_destroy(&g_event_loop.queue.lock);
+    dispatch_release(g_event_loop.semaphore);
+    g_window_manager = saved_window_manager;
+    g_event_loop = saved_event_loop;
 })

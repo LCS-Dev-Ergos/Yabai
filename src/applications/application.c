@@ -41,21 +41,13 @@ static OBSERVER_CALLBACK(application_notification_handler)
     } else if (CFEqual(notification, kAXMenuClosedNotification)) {
         event_loop_post(&g_event_loop, MENU_CLOSED, NULL, 0);
     } else if (CFEqual(notification, kAXWindowMiniaturizedNotification)) {
+        // Window notifications carry the window id given to window_observe,
+        // never the window: the event loop may free it while this runs.
         event_loop_post(&g_event_loop, WINDOW_MINIMIZED, context, 0);
     } else if (CFEqual(notification, kAXWindowDeminiaturizedNotification)) {
         event_loop_post(&g_event_loop, WINDOW_DEMINIMIZED, context, 0);
     } else if (CFEqual(notification, kAXUIElementDestroyedNotification)) {
-        struct window *window = context;
-
-        //
-        // NOTE(asmvik): Flag events that are already queued, but not yet processed,
-        // so that they will be ignored; the memory we allocated is still valid and will
-        // be freed when this event is handled.
-        //
-
-        if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, NULL)) return;
-
-        event_loop_post(&g_event_loop, WINDOW_DESTROYED, window, 0);
+        event_loop_post(&g_event_loop, WINDOW_DESTROYED, context, 0);
     }
 }
 #pragma clang diagnostic pop

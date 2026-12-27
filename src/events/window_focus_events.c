@@ -16,7 +16,6 @@ static uint32_t window_focus_observed_id(struct application *application)
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
 
     if (window && window->application == application
-        && __atomic_load_n(&window->id_ptr, __ATOMIC_ACQUIRE) == &window->id
         && !window_check_flag(window, WINDOW_MINIMIZE)
         && space_is_visible(window_space(window->id))) {
         return window_id;

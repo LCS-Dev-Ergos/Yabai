@@ -4,7 +4,7 @@
 bool window_observe(struct window *window)
 {
     for (int i = 0; i < array_count(ax_window_notification); ++i) {
-        AXError result = AXObserverAddNotification(window->application->observer_ref, window->ref, ax_window_notification[i], window);
+        AXError result = AXObserverAddNotification(window->application->observer_ref, window->ref, ax_window_notification[i], (void *)(uintptr_t) window->id);
         if (result == kAXErrorSuccess || result == kAXErrorNotificationAlreadyRegistered) {
             window->notification |= 1 << i;
         } else {

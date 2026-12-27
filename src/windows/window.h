@@ -96,7 +96,6 @@ struct window
     struct application *application;
     AXUIElementRef ref;
     uint32_t id;
-    uint32_t *volatile id_ptr;
     CFStringRef role;
     CFStringRef subrole;
     CFStringRef title;

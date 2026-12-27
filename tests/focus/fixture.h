@@ -13,7 +13,6 @@ struct application
 struct window
 {
     uint32_t id;
-    uint32_t *id_ptr;
     struct application *application;
     unsigned flags;
 };
@@ -97,7 +96,6 @@ static void reset(void)
 {
     for (int i = 0; i < 2; ++i) {
         windows[i] = (struct window) { .id = i+1, .application = &app };
-        windows[i].id_ptr = &windows[i].id;
     }
 
     ax_id = 2;

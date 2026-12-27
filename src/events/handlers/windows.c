@@ -55,13 +55,14 @@ static EVENT_HANDLER(WINDOW_CREATED)
 
 static EVENT_HANDLER(WINDOW_DESTROYED)
 {
-    struct window *window = context;
-    if (!window || window->id == 0) {
-        debug("%s: window has already been destroyed, ignoring event..\n", __FUNCTION__);
+    uint32_t window_id = (uint32_t)(intptr_t) context;
+    struct window *window = window_manager_find_window(&g_window_manager, window_id);
+    if (!window) {
+        debug("%s: %d has already been destroyed, ignoring event..\n", __FUNCTION__, window_id);
         return;
     }
 
-    debug("%s: %s %d\n", __FUNCTION__, window->application ? window->application->name : "<unknown>", window->id);
+    debug("%s: %s %d\n", __FUNCTION__, window->application->name, window->id);
 
     struct view *view = window_manager_find_managed_window(&g_window_manager, window);
     if (view) {
@@ -99,11 +100,6 @@ static EVENT_HANDLER(WINDOW_FOCUSED)
         return;
     }
 
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
-        debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window_id);
-        return;
-    }
-
     if (window_check_flag(window, WINDOW_MINIMIZE)) {
         window_manager_add_lost_focused_event(&g_window_manager, window->id);
         return;
@@ -132,11 +128,6 @@ static EVENT_HANDLER(WINDOW_MOVED)
     uint32_t window_id = (uint32_t)(intptr_t) context;
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
     if (!window) return;
-
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
-        debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window_id);
-        return;
-    }
 
     if (window->application->is_hidden) {
         debug("%s: %d was moved while the application is hidden, ignoring event..\n", __FUNCTION__, window_id);
@@ -182,11 +173,6 @@ static EVENT_HANDLER(WINDOW_RESIZED)
     uint32_t window_id = (uint32_t)(intptr_t) context;
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
     if (!window) return;
-
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
-        debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window_id);
-        return;
-    }
 
     if (window->application->is_hidden) {
         debug("%s: %d was resized while the application is hidden, ignoring event..\n", __FUNCTION__, window_id);
@@ -283,12 +269,9 @@ static EVENT_HANDLER(WINDOW_RESIZED)
 
 static EVENT_HANDLER(WINDOW_MINIMIZED)
 {
-    struct window *window = context;
-
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
-        debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window->id);
-        return;
-    }
+    uint32_t window_id = (uint32_t)(intptr_t) context;
+    struct window *window = window_manager_find_window(&g_window_manager, window_id);
+    if (!window) return;
 
     debug("%s: %s %d\n", __FUNCTION__, window->application->name, window->id);
     window_set_flag(window, WINDOW_MINIMIZE);
@@ -327,11 +310,10 @@ static EVENT_HANDLER(WINDOW_MINIMIZED)
 
 static EVENT_HANDLER(WINDOW_DEMINIMIZED)
 {
-    struct window *window = context;
-
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
-        debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window->id);
-        window_manager_remove_lost_focused_event(&g_window_manager, window->id);
+    uint32_t window_id = (uint32_t)(intptr_t) context;
+    struct window *window = window_manager_find_window(&g_window_manager, window_id);
+    if (!window) {
+        window_manager_remove_lost_focused_event(&g_window_manager, window_id);
         return;
     }
 
@@ -382,11 +364,6 @@ static EVENT_HANDLER(WINDOW_TITLE_CHANGED)
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
     if (!window) return;
 
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
-        debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window_id);
-        return;
-    }
-
     debug("%s: %s %d\n", __FUNCTION__, window->application->name, window->id);
 
     if (window->title) CFRelease(window->title);
@@ -406,16 +383,6 @@ static EVENT_HANDLER(SLS_WINDOW_ORDERED)
 
 static EVENT_HANDLER(SLS_WINDOW_DESTROYED)
 {
-    uint32_t wid = (uint64_t)(intptr_t) context;
-    debug("%s: %d\n", __FUNCTION__, wid);
-
-    struct window *window = window_manager_find_window(&g_window_manager, wid);
-    if (!window) return;
-
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
-        debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, wid);
-        return;
-    }
-
-    EVENT_HANDLER_WINDOW_DESTROYED(window, 0);
+    debug("%s: %d\n", __FUNCTION__, (uint32_t)(intptr_t) context);
+    EVENT_HANDLER_WINDOW_DESTROYED(context, 0);
 }
