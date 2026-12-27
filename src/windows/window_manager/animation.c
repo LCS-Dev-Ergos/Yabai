@@ -1,7 +1,9 @@
 // Window animations: proxy windows built on short-lived threads, frames on a
 // CVDisplayLink thread that also asks Dock to swap proxies, and JankyBorders
 // notifications. window_animations_lock guards what those threads share with the
-// event loop.
+// event loop: the animation table, each animation's `skip` and the proxy of an
+// animation still in the table. It is never held across a request to Dock or
+// JankyBorders, which can take up to a second.
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wmissing-field-initializers"
@@ -116,6 +118,32 @@ static void *window_manager_build_window_proxy_thread_proc(void *data)
     return NULL;
 }
 
+// Swaps the proxies out and releases the animation. Once removed from the
+// table under the lock, an animation is no longer seen by the event loop: its
+// `skip` stays as it is, and its proxy is ours to destroy without the lock.
+static void window_manager_finish_window_animation(struct window_animation_context *context)
+{
+    pthread_mutex_lock(&g_window_manager.window_animations_lock);
+    for (int i = 0; i < context->animation_count; ++i) {
+        if (__atomic_load_n(&context->animation_list[i].skip, __ATOMIC_RELAXED)) continue;
+        table_remove(&g_window_manager.window_animations_table, &context->animation_list[i].wid);
+    }
+    pthread_mutex_unlock(&g_window_manager.window_animations_lock);
+
+    SLSDisableUpdate(context->animation_connection);
+    window_manager_notify_jankyborders(context->animation_list, context->animation_count, 1326, true, true);
+    scripting_addition_swap_window_proxy_out(context->animation_list, context->animation_count);
+    for (int i = 0; i < context->animation_count; ++i) {
+        if (__atomic_load_n(&context->animation_list[i].skip, __ATOMIC_RELAXED)) continue;
+        window_manager_destroy_window_proxy(context->animation_connection, &context->animation_list[i].proxy);
+    }
+    SLSReenableUpdate(context->animation_connection);
+
+    SLSReleaseConnection(context->animation_connection);
+    free(context->animation_list);
+    free(context);
+}
+
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-parameter"
 static CVReturn window_manager_animate_window_list_thread_proc(CVDisplayLinkRef link, const CVTimeStamp *now, const CVTimeStamp *output_time, CVOptionFlags flags, CVOptionFlags *flags_out, void *data)
@@ -130,14 +158,17 @@ static CVReturn window_manager_animate_window_list_thread_proc(CVDisplayLinkRef 
     if (t <= 0.0) t = 0.0f;
     if (t >= 1.0) t = 1.0f;
 
-    float mt;
+    float mt = t;
     switch (context->animation_easing) {
 #define ANIMATION_EASING_TYPE_ENTRY(value) case value##_type: mt = value(t); break;
         ANIMATION_EASING_TYPE_LIST
 #undef ANIMATION_EASING_TYPE_ENTRY
     }
 
+    // The event loop reads the frame of an animation it replaces, and destroys
+    // its proxy, under the same lock.
     CFTypeRef transaction = SLSTransactionCreate(context->animation_connection);
+    pthread_mutex_lock(&g_window_manager.window_animations_lock);
     for (int i = 0; i < animation_count; ++i) {
         if (__atomic_load_n(&context->animation_list[i].skip, __ATOMIC_RELAXED)) continue;
 
@@ -154,28 +185,12 @@ static CVReturn window_manager_animate_window_list_thread_proc(CVDisplayLinkRef 
         SLSGetWindowAlpha(context->animation_connection, context->animation_list[i].wid, &alpha);
         if (alpha != 0.0f) SLSTransactionSetWindowAlpha(transaction, context->animation_list[i].proxy.id, alpha);
     }
+    pthread_mutex_unlock(&g_window_manager.window_animations_lock);
     SLSTransactionCommit(transaction, 0);
     CFRelease(transaction);
     if (t != 1.0f) goto out;
 
-    pthread_mutex_lock(&g_window_manager.window_animations_lock);
-    SLSDisableUpdate(context->animation_connection);
-    window_manager_notify_jankyborders(context->animation_list, context->animation_count, 1326, true, true);
-    scripting_addition_swap_window_proxy_out(context->animation_list, context->animation_count);
-    for (int i = 0; i < animation_count; ++i) {
-        if (__atomic_load_n(&context->animation_list[i].skip, __ATOMIC_RELAXED)) continue;
-
-        table_remove(&g_window_manager.window_animations_table, &context->animation_list[i].wid);
-        window_manager_destroy_window_proxy(context->animation_connection, &context->animation_list[i].proxy);
-
-    }
-    SLSReenableUpdate(context->animation_connection);
-    pthread_mutex_unlock(&g_window_manager.window_animations_lock);
-
-    SLSReleaseConnection(context->animation_connection);
-    free(context->animation_list);
-    free(context);
-
+    window_manager_finish_window_animation(context);
     CVDisplayLinkStop(link);
     CVDisplayLinkRelease(link);
 
@@ -184,13 +199,24 @@ out:
 }
 #pragma clang diagnostic pop
 
+static void window_manager_set_window_list_frames(struct window_capture *window_list, int window_count)
+{
+    for (int i = 0; i < window_count; ++i) {
+        window_manager_set_window_frame(window_list[i].window, window_list[i].x, window_list[i].y, window_list[i].w, window_list[i].h);
+    }
+}
+
 static void window_manager_animate_window_list_async(struct window_capture *window_list, int window_count)
 {
+    // Without what an animation needs, the windows go straight to their frames.
     struct window_animation_context *context = malloc(sizeof(struct window_animation_context));
+    if (!context) goto fail;
 
-    SLSNewConnection(0, &context->animation_connection);
+    context->animation_list = malloc(window_count * sizeof(struct window_animation));
+    if (!context->animation_list) goto fail_list;
+    if (SLSNewConnection(0, &context->animation_connection) != kCGErrorSuccess) goto fail_connection;
+
     context->animation_count    = window_count;
-    context->animation_list     = malloc(window_count * sizeof(struct window_animation));
     context->animation_duration = g_window_manager.window_animation_duration;
     context->animation_easing   = g_window_manager.window_animation_easing;
     context->animation_clock    = 0;
@@ -281,9 +307,25 @@ static void window_manager_animate_window_list_async(struct window_capture *wind
 
     CVDisplayLinkRef link;
     SLSReenableUpdate(context->animation_connection);
-    CVDisplayLinkCreateWithActiveCGDisplays(&link);
+    if (CVDisplayLinkCreateWithActiveCGDisplays(&link) != kCVReturnSuccess) {
+        // The windows are already at their frames; only the proxies remain.
+        window_manager_finish_window_animation(context);
+        return;
+    }
+
     CVDisplayLinkSetOutputCallback(link, window_manager_animate_window_list_thread_proc, context);
-    CVDisplayLinkStart(link);
+    if (CVDisplayLinkStart(link) != kCVReturnSuccess) {
+        CVDisplayLinkRelease(link);
+        window_manager_finish_window_animation(context);
+    }
+    return;
+
+fail_connection:
+    free(context->animation_list);
+fail_list:
+    free(context);
+fail:
+    window_manager_set_window_list_frames(window_list, window_count);
 }
 
 void window_manager_animate_window_list(struct window_capture *window_list, int window_count)
@@ -293,9 +335,7 @@ void window_manager_animate_window_list(struct window_capture *window_list, int 
     if (g_window_manager.window_animation_duration) {
         window_manager_animate_window_list_async(window_list, window_count);
     } else {
-        for (int i = 0; i < window_count; ++i) {
-            window_manager_set_window_frame(window_list[i].window, window_list[i].x, window_list[i].y, window_list[i].w, window_list[i].h);
-        }
+        window_manager_set_window_list_frames(window_list, window_count);
     }
 }
 
