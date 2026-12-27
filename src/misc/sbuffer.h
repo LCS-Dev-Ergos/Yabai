@@ -24,6 +24,8 @@ static void *buf__grow_f(const void *buf, int new_len, int elem_size)
     int new_cap = max(1 + 2*buf_cap(buf), new_len);
     int new_size = offsetof(struct buf_hdr, buf) + new_cap*elem_size;
     struct buf_hdr *new_hdr = realloc(buf ? buf__hdr(buf) : 0, new_size);
+    // Same policy as the tables: callers push without a way to fail.
+    if (!new_hdr) error("yabai: out of memory for a buffer of %d bytes! abort..\n", new_size);
     new_hdr->cap = new_cap;
     if (!buf) {
         new_hdr->len = 0;
