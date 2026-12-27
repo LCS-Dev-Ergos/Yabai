@@ -175,6 +175,7 @@ typedef TEST_SIG(function);
     TEST_ENTRY(rule_grid_bounds)                              \
     TEST_ENTRY(query_label_escape)                            \
     TEST_ENTRY(duplicate_rule_and_signal_keys)                \
+    TEST_ENTRY(rule_scratchpad_released)                      \
     TEST_ENTRY(pattern_cost_bounds)                           \
     TEST_ENTRY(pattern_commands)                              \
     TEST_ENTRY(config_file_path)                              \
