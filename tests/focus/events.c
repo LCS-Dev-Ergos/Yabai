@@ -23,7 +23,7 @@ int main(void)
 
         if (scenario == 0) __pending_window_focus_id = 0;
         if (scenario == 1) windows[1].application = &other_app;
-        if (scenario == 2) windows[1].id_ptr = NULL;
+        if (scenario == 2) __pending_window_focus_id = 3; // no longer tracked
         if (scenario == 3) windows[1].flags = WINDOW_MINIMIZE;
         if (scenario == 4) visible = false;
 

@@ -125,6 +125,11 @@ struct window **window_manager_find_application_windows(struct window_manager *w
 struct window *window_manager_create_and_add_window(struct space_manager *sm, struct window_manager *wm, struct application *application, AXUIElementRef window_ref, uint32_t window_id, bool one_shot_rules)
 {
     struct window *window = window_create(application, window_ref, window_id);
+    if (!window) {
+        // The window owns the reference it was given; without one it is ours to release.
+        CFRelease(window_ref);
+        return NULL;
+    }
 
     char *window_title = window_title_ts(window);
     char *window_role = window_role_ts(window);
@@ -473,6 +478,7 @@ void window_manager_begin(struct space_manager *sm, struct window_manager *wm)
     table_for (struct process *process, g_process_manager.process, {
         if (workspace_application_is_observable(process)) {
             struct application *application = application_create(process);
+            if (!application) continue;
 
             if (application_observe(application)) {
                 window_manager_add_application(wm, application);

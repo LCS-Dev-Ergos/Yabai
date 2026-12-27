@@ -142,6 +142,10 @@ static EVENT_HANDLER(APPLICATION_LAUNCHED)
     if (application) { APP_LAUNCH_DIAG("already_present", 0); return; }
     application = application_create(process);
     APP_LAUNCH_DIAG("create_end", 0);
+    if (!application) {
+        warn("%s: could not allocate %s (%d)\n", __FUNCTION__, process->name, process->pid);
+        return;
+    }
 
     if (!application_observe(application)) {
         APP_LAUNCH_DIAG("observe_failed", application->ax_retry);
@@ -275,11 +279,6 @@ static EVENT_HANDLER(APPLICATION_TERMINATED)
 
     for (int i = 0; i < window_count; ++i) {
         struct window *window = window_list[i];
-
-        if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, NULL)) {
-            window->application = NULL;
-            continue;
-        }
 
         struct view *view = window_manager_find_managed_window(&g_window_manager, window);
         if (view) {

@@ -3,13 +3,12 @@
 
 struct window *window_create(struct application *application, AXUIElementRef window_ref, uint32_t window_id)
 {
-    struct window *window = malloc(sizeof(struct window));
-    memset(window, 0, sizeof(struct window));
+    struct window *window = calloc(1, sizeof(struct window));
+    if (!window) return NULL;
 
     window->application = application;
     window->ref = window_ref;
     window->id = window_id;
-    window->id_ptr = &window->id;
     window->frame = window_ax_frame(window);
     window->role = window_ax_role(window);
     window->subrole = window_ax_subrole(window);
