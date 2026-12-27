@@ -17,6 +17,9 @@ static void space_changed_diag(const char *phase, uint64_t sid)
 #define SPACE_DIAG(phase) ((void)0)
 #endif
 
+// The Space Dock shows Mission Control in on macOS 27, 0 while it is closed.
+static uint64_t mission_control_sid;
+
 static EVENT_HANDLER(SLS_SPACE_CREATED)
 {
     uint64_t sid = (uint64_t)(intptr_t) context;
@@ -29,12 +32,32 @@ static EVENT_HANDLER(SLS_SPACE_CREATED)
         debug("%s: %lld, %d\n", __FUNCTION__, sid, type);
         space_manager_find_view(&g_space_manager, sid);
         event_signal_push(SIGNAL_SPACE_CREATED, context);
+    } else if (type == 3 && workspace_is_macos_goldengate()) {
+        // Dock and other applications create Spaces of this type too; the
+        // name is missing when the Space is already gone.
+        CFStringRef name = SLSSpaceCopyName(g_connection, sid);
+        if (!name) return;
+
+        if (CFEqual(name, CFSTR("SpacesBarWindowController"))) {
+            debug("%s: mission control entered %lld\n", __FUNCTION__, sid);
+            mission_control_sid = sid;
+            event_loop_post(&g_event_loop, MISSION_CONTROL_SHOW_ALL_WINDOWS, NULL, 0);
+        }
+
+        CFRelease(name);
     }
 }
 
 static EVENT_HANDLER(SLS_SPACE_DESTROYED)
 {
     uint64_t sid = (uint64_t)(intptr_t) context;
+    if (sid && sid == mission_control_sid) {
+        debug("%s: mission control left %lld\n", __FUNCTION__, sid);
+        mission_control_sid = 0;
+        event_loop_post(&g_event_loop, MISSION_CONTROL_EXIT, NULL, 0);
+        return;
+    }
+
     struct view *view = table_find(&g_space_manager.view, &sid);
     if (view) {
         debug("%s: %lld\n", __FUNCTION__, sid);
@@ -49,6 +72,7 @@ static EVENT_HANDLER(SLS_SPACE_DESTROYED)
 static EVENT_HANDLER(SPACE_CHANGED)
 {
     SPACE_DIAG("space_changed_begin");
+    __atomic_store_n(&__pending_synthesized_gesture, false, __ATOMIC_RELEASE);
     space_navigation_snapshot_space_changed();
     g_space_manager.last_space_id = g_space_manager.current_space_id;
     // The space notification describes WindowServer state. Asking the front

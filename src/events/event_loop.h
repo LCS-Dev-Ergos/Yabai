@@ -119,6 +119,7 @@ extern struct event_loop g_event_loop;
 extern volatile bool __pending_window_focus;
 extern volatile uint32_t __pending_window_focus_id;
 extern volatile bool __pending_gesture;
+extern volatile bool __pending_synthesized_gesture; // event loop only
 extern volatile uint64_t __last_gesture_time;
 extern volatile uint64_t __last_cmd_tab_time;
 

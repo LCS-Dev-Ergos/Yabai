@@ -3,6 +3,10 @@
 # work branch: each reported commit is read and ported by hand when it adds
 # something we lack. Commits by other contributors are not reported.
 #
+# What to report comes from the reports themselves, not from how far master
+# moved: a commit counts as reported once a report issue names it. Commits that
+# reach master any other way, such as a push by hand, are reported all the same.
+#
 # master only ever fast-forwards: the push fails instead of forcing when master
 # has diverged. Scheduled workflows run from the default branch, so this file
 # must live on the work branch, which must be the repository default.
@@ -29,6 +33,8 @@ env:
   # Names and address yabai's author commits under.
   AUTHOR_PATTERN: koekeishiya|vikane|aasvi93@hotmail[.]com
   LABEL: upstream
+  # Upstream commits up to this one were reviewed before reports were compared.
+  REVIEWED: b96339d1f8c2bbb45387154da830e96c987a116c
 
 jobs:
   sync:
@@ -50,12 +56,24 @@ jobs:
           echo "Upstream $MIRROR_BRANCH has $total new commits."
           echo "total=$total" >> "$GITHUB_OUTPUT"
 
+          # Every report so far, open or closed. Only the workflow's own text
+          # counts: a commit someone else mentions is still reported.
+          own='select(.user.login == "github-actions[bot]") | .body'
+          issues=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?labels=$LABEL&state=all&per_page=100" --jq '.[].number')
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues?labels=$LABEL&state=all&per_page=100" --jq ".[] | $own" > reported.md
+          for issue in $issues; do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$issue/comments?per_page=100" --jq ".[] | $own" >> reported.md
+          done
+
           # Oldest first, as they would be ported.
           git log --reverse --no-merges --date=short \
-            --format='%H%x09%an%x09%ae%x09%ad%x09%s' "$range" |
-            awk -F '\t' -v pattern="$AUTHOR_PATTERN" 'tolower($2 " " $3) ~ pattern' > author.tsv
+            --format='%H%x09%an%x09%ae%x09%ad%x09%s' "$REVIEWED..upstream/$MIRROR_BRANCH" |
+            awk -F '\t' -v pattern="$AUTHOR_PATTERN" 'tolower($2 " " $3) ~ pattern' |
+            while IFS= read -r commit; do
+              grep -qF "${commit%%$'\t'*}" reported.md || printf '%s\n' "$commit"
+            done > author.tsv
           author=$(wc -l < author.tsv)
-          echo "$author of them by yabai's author."
+          echo "$author commits by yabai's author not reported yet."
           echo "author=$author" >> "$GITHUB_OUTPUT"
 
       - name: Report the author's commits
