@@ -1,6 +1,7 @@
 // A key given twice to rule --add or signal --add keeps its last value, as it
 // always has, and releases the first one: its text, its compiled pattern and,
-// for app and title, whether it was an exclusion.
+// for app and title, whether it was an exclusion. Applying rules releases the
+// scratchpad name it copied.
 
 #include <malloc/malloc.h>
 
@@ -107,6 +108,49 @@ TEST_FUNC(duplicate_rule_and_signal_keys,
         buf_free(g_signal_event[SIGNAL_WINDOW_FOCUSED]);
         g_signal_event[SIGNAL_WINDOW_FOCUSED] = NULL;
     }
+});
+
+// Applying rules combines their effects in a copy of the scratchpad's name,
+// which is released once the effects are applied.
+TEST_FUNC(rule_scratchpad_released,
+{
+    static char label[1024];
+    memset(label, 'p', sizeof(label) - 1);
+
+    struct application application = { .name = "Editor" };
+    struct window window = { .id = 311, .application = &application };
+    struct window other = { .id = 312, .application = &application };
+    struct space_manager manager = {0};
+    struct window_manager window_manager = {0};
+    struct rule rule = {0};
+    rule.effects.scratchpad = label;
+    buf_push(window_manager.rules, rule);
+
+    // Another window holds the name, so none of the repeats assigns it.
+    struct scratchpad taken = { .label = label, .window = &other };
+    buf_push(window_manager.scratchpad_window, taken);
+
+#ifndef TEST_DUPLICATE_SANITIZED
+    size_t before = test_duplicate_bytes_in_use();
+#endif
+    for (int i = 0; i < 200; ++i) {
+        window_manager_apply_manage_rules_to_window(&manager, &window_manager, &window,
+                                                     "Draft", "AXWindow", "AXStandardWindow", false);
+        window_manager_apply_rules_to_window(&manager, &window_manager, &window,
+                                              "Draft", "AXWindow", "AXStandardWindow", false);
+    }
+#ifndef TEST_DUPLICATE_SANITIZED
+    size_t after = test_duplicate_bytes_in_use();
+    if (after > before + 64 * 1024) {
+        printf("                   %zu bytes held after 200 repeats\n", after - before);
+        result = false;
+    }
+#endif
+    TEST_CHECK(window.scratchpad == NULL, true);
+    TEST_CHECK(buf_len(window_manager.scratchpad_window), 1);
+
+    buf_free(window_manager.scratchpad_window);
+    buf_free(window_manager.rules);
 });
 
 #undef TEST_DUPLICATE_RUN
