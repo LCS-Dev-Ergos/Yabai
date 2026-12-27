@@ -149,6 +149,37 @@ static void test_gaps(void)
     assert(g_space_navigation_claim.gap == UINT64_MAX);
 }
 
+// A request refused or dropped after it opened a group takes the group with
+// it: later presses start their own group instead of joining one that no
+// request will claim, and an older waiting group keeps its place.
+static void test_withdraw(void)
+{
+    uint64_t now = 2000000000000ULL;
+
+    while (g_space_navigation_queue.first) space_navigation_queue_claim(g_space_navigation_queue.first->owner);
+
+    assert(!space_navigation_queue_join(80, 1, now));
+    space_navigation_queue_withdraw(80);
+    assert(!g_space_navigation_queue.first && !g_space_navigation_queue.last);
+
+    assert(!space_navigation_queue_join(81, 1, now + 200000000));
+    assert(space_navigation_queue_join(82, 1, now + 400000000));
+    assert(!space_navigation_queue_join(83, 0, now + 410000000));
+    assert(!space_navigation_queue_join(84, -1, now + 600000000));
+    space_navigation_queue_withdraw(84);
+    assert(g_space_navigation_queue.last->owner == 81 && !g_space_navigation_queue.open);
+    assert(!space_navigation_queue_join(85, -1, now + 800000000));
+
+    space_navigation_queue_claim(81);
+    assert(g_space_navigation_claim.active && g_space_navigation_claim.steps == 2);
+    space_navigation_queue_claim(85);
+    assert(g_space_navigation_claim.active && g_space_navigation_claim.steps == -1);
+    assert(!g_space_navigation_queue.first && !g_space_navigation_queue.last);
+
+    // Withdrawing a descriptor without a group changes nothing.
+    space_navigation_queue_withdraw(86);
+}
+
 // Frames a request as the yabai client sends it.
 static int request(char *bytes, const char **arguments, int count)
 {
@@ -345,9 +376,10 @@ int main(void)
     test_repeat_groups();
     test_gaps();
     test_accept();
+    test_withdraw();
     test_numeric_groups();
 
-    puts("navigation queue: parsing, repeats, presses, gaps, ordering and accept checks passed");
+    puts("navigation queue: parsing, repeats, presses, gaps, ordering, accept and withdrawal checks passed");
 
     return 0;
 }

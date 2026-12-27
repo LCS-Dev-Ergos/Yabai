@@ -142,6 +142,25 @@ static void *event_loop_run(void *context)
     return NULL;
 }
 
+// What a dropped event carries is released here, as its handler would have.
+static void event_loop_release_dropped(struct event *event)
+{
+    switch (event->type) {
+    case WINDOW_CREATED:
+    case MOUSE_DOWN:
+    case MOUSE_UP:
+    case MOUSE_DRAGGED:
+    case MOUSE_MOVED:
+        if (event->context) CFRelease(event->context);
+        break;
+    case DAEMON_MESSAGE:
+        message_loop_dropped(event->param1);
+        break;
+    default:
+        break;
+    }
+}
+
 void event_loop_post(struct event_loop *event_loop, enum event_type type, void *context, int param1)
 {
     struct event replaced;
@@ -161,6 +180,7 @@ void event_loop_post(struct event_loop *event_loop, enum event_type type, void *
         warn("%s: the event loop is falling behind, its queue now holds %u events\n", __FUNCTION__, capacity);
     } else if (result == EVENT_QUEUE_FULL) {
         warn("%s: could not grow the event queue, event %d dropped\n", __FUNCTION__, type);
+        event_loop_release_dropped(&event);
         return;
     }
 
@@ -183,7 +203,10 @@ bool event_loop_begin(struct event_loop *event_loop)
     if (!event_loop_init(event_loop)) return false;
 
     event_loop->is_running = true;
-    pthread_create(&event_loop->thread, NULL, &event_loop_run, event_loop);
+    if (pthread_create(&event_loop->thread, NULL, &event_loop_run, event_loop) != 0) {
+        event_loop->is_running = false;
+        return false;
+    }
 
     return true;
 }

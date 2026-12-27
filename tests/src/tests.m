@@ -136,6 +136,7 @@ typedef TEST_SIG(function);
     TEST_ENTRY(daemon_message_bounded_reply)                   \
     TEST_ENTRY(daemon_message_round_trip)                      \
     TEST_ENTRY(daemon_message_busy)                            \
+    TEST_ENTRY(daemon_message_queue_full)                      \
     TEST_ENTRY(client_request_and_reply)                       \
     TEST_ENTRY(event_loop_wakeups)                             \
     TEST_ENTRY(signal_socket_lifetime)                         \

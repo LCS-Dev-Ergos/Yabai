@@ -43,6 +43,17 @@ void *table_find(struct table *table, void *key);
 #endif
 
 #ifdef HASHTABLE_IMPLEMENTATION
+// Allocation policy: the daemon cannot run without its tables, and no caller
+// could recover from a half-updated one, so running out of memory here ends
+// the process with a message. Objects outside the core containers report the
+// failure to their caller instead.
+static void *table_allocate(size_t size)
+{
+    void *memory = malloc(size);
+    if (!memory) error("yabai: out of memory for a table of %zu bytes! abort..\n", size);
+    return memory;
+}
+
 void table_init(struct table *table, int capacity, table_hash_func hash, table_compare_func cmp)
 {
     table->count = 0;
@@ -50,7 +61,7 @@ void table_init(struct table *table, int capacity, table_hash_func hash, table_c
     table->max_load = 0.75f;
     table->hash = hash;
     table->cmp = cmp;
-    table->buckets = malloc(sizeof(struct bucket *) * capacity);
+    table->buckets = table_allocate(sizeof(struct bucket *) * capacity);
     memset(table->buckets, 0, sizeof(struct bucket *) * capacity);
 }
 
@@ -93,14 +104,14 @@ table_rehash(struct table *table)
 
     table->count = 0;
     table->capacity = 2 * table->capacity;
-    table->buckets = malloc(sizeof(struct bucket *) * table->capacity);
+    table->buckets = table_allocate(sizeof(struct bucket *) * table->capacity);
     memset(table->buckets, 0, sizeof(struct bucket *) * table->capacity);
 
     for (int i = 0; i < old_capacity; ++i) {
         struct bucket *next_bucket, *old_bucket = old_buckets[i];
         while (old_bucket) {
             struct bucket **new_bucket = table_get_bucket(table, old_bucket->key);
-            *new_bucket = malloc(sizeof(struct bucket));
+            *new_bucket = table_allocate(sizeof(struct bucket));
             (*new_bucket)->key = old_bucket->key;
             (*new_bucket)->value = old_bucket->value;
             (*new_bucket)->next = NULL;
@@ -122,8 +133,8 @@ void _table_add(struct table *table, void *key, int key_size, void *value)
             (*bucket)->value = value;
         }
     } else {
-        *bucket = malloc(sizeof(struct bucket));
-        (*bucket)->key = malloc(key_size);
+        *bucket = table_allocate(sizeof(struct bucket));
+        (*bucket)->key = table_allocate(key_size);
         (*bucket)->value = value;
         memcpy((*bucket)->key, key, key_size);
         (*bucket)->next = NULL;

@@ -66,6 +66,7 @@ static bool message_loop_admit(int sockfd)
     if (space_navigation_accept(sockfd)) return false;
 
     if (__atomic_load_n(&g_message_loop.pending, __ATOMIC_RELAXED) >= MESSAGE_LOOP_MAX_PENDING) {
+        space_navigation_queue_withdraw(sockfd);
         message_loop_refuse(sockfd, FAILURE_MESSAGE "too many requests are waiting\n");
         return false;
     }
@@ -78,6 +79,15 @@ static bool message_loop_admit(int sockfd)
 void message_loop_answered(void)
 {
     __atomic_sub_fetch(&g_message_loop.pending, 1, __ATOMIC_RELAXED);
+}
+
+// Accept thread, when the event loop's queue could not take an admitted
+// connection: the client learns why, and the connection stops counting.
+void message_loop_dropped(int sockfd)
+{
+    space_navigation_queue_withdraw(sockfd);
+    message_loop_refuse(sockfd, FAILURE_MESSAGE "the event queue is full\n");
+    message_loop_answered();
 }
 
 #pragma clang diagnostic push
@@ -129,7 +139,10 @@ bool message_loop_begin(char *socket_path)
     fcntl(g_message_loop.sockfd, F_SETFD, FD_CLOEXEC | fcntl(g_message_loop.sockfd, F_GETFD));
 
     g_message_loop.is_running = true;
-    pthread_create(&g_message_loop.thread, NULL, &message_loop_run, NULL);
+    if (pthread_create(&g_message_loop.thread, NULL, &message_loop_run, NULL) != 0) {
+        g_message_loop.is_running = false;
+        return false;
+    }
 
     return true;
 }

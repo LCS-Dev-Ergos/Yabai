@@ -1,8 +1,9 @@
 // The event loop's queue. Producers on any thread add a copy of their event
 // under the lock, and the event loop takes the oldest one. A full ring doubles
 // instead of reusing slots, so an event loop that falls behind costs memory,
-// never an event: handlers own what an event carries (a retained CGEvent, a
-// client's socket), and dropping one would leak it or leave a client waiting.
+// not an event: handlers own what an event carries (a retained CGEvent, a
+// client's socket). Only when the ring cannot grow is an event dropped, and
+// event_loop_post then releases what it carries.
 //
 // Mouse moves arrive at the pointer's rate whether or not anything uses them,
 // and only the latest position matters. A move replaces the one queued right

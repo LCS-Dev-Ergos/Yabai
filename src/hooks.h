@@ -68,4 +68,8 @@ void space_navigation_note_message(char *message);
 // one waiting and is answered here instead of being posted.
 bool space_navigation_accept(int sockfd);
 
+// ipc/message_loop.c, accept thread: a request left to be posted was refused or
+// dropped; its navigation group, if any, goes with it.
+void space_navigation_queue_withdraw(int sockfd);
+
 #endif
