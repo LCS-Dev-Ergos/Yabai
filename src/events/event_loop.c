@@ -6,6 +6,7 @@
 volatile bool __pending_window_focus;
 volatile uint32_t __pending_window_focus_id;
 volatile bool __pending_gesture;
+volatile bool __pending_synthesized_gesture;
 volatile uint64_t __last_gesture_time;
 volatile uint64_t __last_cmd_tab_time;
 
