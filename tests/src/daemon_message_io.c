@@ -274,5 +274,19 @@ TEST_FUNC(daemon_message_busy,
     TEST_CHECK(closed, 0);
     close(sockets[0]);
 
+    // A navigation request refused here leaves no group behind for later
+    // presses to join.
+    while (g_space_navigation_queue.first) space_navigation_queue_claim(g_space_navigation_queue.first->owner);
+    const char navigation[] = "space\0--navigate\0focus\0next\0";
+    int size = (int) sizeof(navigation);
+    TEST_CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0);
+    TEST_CHECK(write(sockets[0], &size, sizeof(size)) == (ssize_t) sizeof(size), true);
+    TEST_CHECK(write(sockets[0], navigation, sizeof(navigation)) == (ssize_t) sizeof(navigation), true);
+    admitted = message_loop_admit(sockets[1]);
+    TEST_CHECK(admitted, false);
+    TEST_CHECK(g_space_navigation_queue.first == NULL, true);
+    close(sockets[0]);
+
     g_message_loop.pending = saved_pending;
 });
+

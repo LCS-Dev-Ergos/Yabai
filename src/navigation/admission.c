@@ -239,6 +239,32 @@ void space_navigation_queue_claim(int sockfd)
     pthread_mutex_unlock(&g_space_navigation_queue.lock);
 }
 
+// Accept thread, for a request that space_navigation_accept left to be posted
+// and that is refused or dropped instead. Its group would wait for a claim
+// that never comes and take the steps of later presses.
+void space_navigation_queue_withdraw(int sockfd)
+{
+    pthread_mutex_lock(&g_space_navigation_queue.lock);
+
+    struct space_navigation_group *previous = NULL;
+    for (struct space_navigation_group *group = g_space_navigation_queue.first; group; previous = group, group = group->next) {
+        if (group->owner != sockfd) continue;
+
+        if (previous) previous->next = group->next;
+        else g_space_navigation_queue.first = group->next;
+
+        if (g_space_navigation_queue.last == group) {
+            g_space_navigation_queue.last = previous;
+            g_space_navigation_queue.open = false;
+        }
+
+        free(group);
+        break;
+    }
+
+    pthread_mutex_unlock(&g_space_navigation_queue.lock);
+}
+
 // Event loop, while the claimed request is handled.
 static struct space_navigation_claim space_navigation_queue_claimed(void)
 {

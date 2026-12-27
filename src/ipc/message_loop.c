@@ -66,6 +66,7 @@ static bool message_loop_admit(int sockfd)
     if (space_navigation_accept(sockfd)) return false;
 
     if (__atomic_load_n(&g_message_loop.pending, __ATOMIC_RELAXED) >= MESSAGE_LOOP_MAX_PENDING) {
+        space_navigation_queue_withdraw(sockfd);
         message_loop_refuse(sockfd, FAILURE_MESSAGE "too many requests are waiting\n");
         return false;
     }
