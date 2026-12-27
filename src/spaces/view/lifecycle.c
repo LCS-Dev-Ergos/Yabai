@@ -149,11 +149,11 @@ void view_update(struct view *view)
 
 struct view *view_create(uint64_t sid)
 {
-    struct view *view = malloc(sizeof(struct view));
-    memset(view, 0, sizeof(struct view));
+    struct view *view = calloc(1, sizeof(struct view));
+    if (!view) error("yabai: out of memory for the view of space %lld! abort..\n", sid);
 
-    view->root = malloc(sizeof(struct window_node));
-    memset(view->root, 0, sizeof(struct window_node));
+    view->root = calloc(1, sizeof(struct window_node));
+    if (!view->root) error("yabai: out of memory for the view of space %lld! abort..\n", sid);
 
     view->sid = sid;
     view->uuid = SLSSpaceCopyName(g_connection, sid);

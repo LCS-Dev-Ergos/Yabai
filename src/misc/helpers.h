@@ -353,10 +353,13 @@ static inline CFArrayRef cfarray_of_cfnumbers(void *values, size_t size, int cou
 {
     if (count < 0 || (count > 0 && !values)) return NULL;
     if (count == 0) return CFArrayCreate(NULL, NULL, 0, &kCFTypeArrayCallBacks);
-    CFNumberRef temp[count];
+
+    // Callers pass as many values as the system reports: the list goes on the heap.
+    CFNumberRef *temp = malloc(sizeof(CFNumberRef) * count);
+    if (!temp) return NULL;
 
     for (int i = 0; i < count; ++i) {
-        temp[i] = CFNumberCreate(NULL, type, ((char *)values) + (size * i));
+        temp[i] = CFNumberCreate(NULL, type, (const void *)((uintptr_t) values + size * i));
     }
 
     CFArrayRef result = CFArrayCreate(NULL, (const void **)temp, count, &kCFTypeArrayCallBacks);
@@ -365,6 +368,7 @@ static inline CFArrayRef cfarray_of_cfnumbers(void *values, size_t size, int cou
         CFRelease(temp[i]);
     }
 
+    free(temp);
     return result;
 }
 
