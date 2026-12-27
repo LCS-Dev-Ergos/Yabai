@@ -18,8 +18,9 @@
     SUPPORT_MACOS_VERSION(monterey,   12) \
     SUPPORT_MACOS_VERSION(bigsur,     11)
 
+// One flag per version, defined in yabai.c and shared by every unit.
 #define SUPPORT_MACOS_VERSION(name, major_version) \
-static bool _workspace_is_macos_version_##name; \
+extern bool _workspace_is_macos_version_##name; \
 static inline bool workspace_is_macos_##name(void) \
 { \
     return _workspace_is_macos_version_##name; \
