@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [8.0.4] - 2026-12-28
 ### Changed
 - With SIP enabled, `space --focus` fails with a message while the previous switch is still under way, instead of reporting success for a switch that did not happen
 
@@ -14,6 +16,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - With SIP enabled, `space --focus` in quick succession no longer leaves the desktop black for several seconds (upstream [#2823](https://github.com/asmvik/yabai/issues/2823))
 - The synthesized event that focuses a window follows upstream's correction ([#2816](https://github.com/asmvik/yabai/issues/2816), [#1355](https://github.com/asmvik/yabai/issues/1355))
 - Memory leaks when looking for the windows of inactive Spaces, when looking for the window under the pointer, and when a rule assigns a scratchpad
+- yabai no longer reads freed memory when a window closes, or its application quits, while a minimize, restore or close notification for that window is still waiting to be handled
+- Window animations: a replaced animation no longer frees a window image still being drawn, frames are no longer read while they are written, and starting an animation no longer waits for Dock to finish the previous one. When an animation cannot be set up, its windows go straight to their frames
+- After more than 128 commands had been waiting at once, a refused `space --navigate focus next` or `prev` could leave later presses answered without switching Desktop. The refused request is now withdrawn
+- A command that yabai cannot queue is answered with the reason instead of leaving the client waiting
+- yabai stops with a message when memory for its tables, buffers or layout trees runs out, and skips a window or application it cannot allocate, instead of crashing later
+- Lists sized by the system, such as the windows of a Space, no longer live on the stack, where a very long one could overflow it
+
+### Verification and limits
+- Debug, ASan/UBSan and Release run every test, `animation_tests` also runs under ThreadSanitizer, and the analyzer reports nothing new. A signed build of these changes, without the stack and layout-tree allocation fixes, ran installed on macOS 27.4 with the scripting addition loaded: about 150 quick layout operations on five windows, minimize, restore, close and abrupt exits, and 60 concurrent queries passed. One of nine quick sequences of three Desktops forward and three back ended one Desktop off; it was not compared with 8.0.3. 8.0.4 itself, signed by CI, has not run installed yet
+- Not checked live: the Mission Control signals on macOS 27, Spaces created after a restart of the daemon, `space --focus` with SIP enabled, multiple displays and JankyBorders. The payload is unchanged
 
 ## [8.0.3] - 2026-11-26
 ### Fixed
@@ -994,7 +1006,8 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 ### Added
 - First official release
 
-[Unreleased]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.3...HEAD
+[Unreleased]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.4...HEAD
+[8.0.4]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.3...v8.0.4
 [8.0.3]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.2...v8.0.3
 [8.0.2]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.1...v8.0.2
 [8.0.1]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.0...v8.0.1
