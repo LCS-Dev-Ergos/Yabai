@@ -1,9 +1,10 @@
-# Desktop motion research
+# Desktop Motion Research
 
-Primary-source review, 2026-09-27. This is a design and verification plan;
-it does not establish visual quality or expose a supported Spaces animator.
+Primary-source review, 2026-09-27. It informed the design of the navigation
+effects, described in [effects](../EFFECTS.md); it does not establish visual
+quality or expose a supported Spaces animator.
 
-## What Apple documents
+## What Apple Documents
 
 Motion should explain state, remain brief, permit interruption and avoid
 unnecessary work on frequent interactions. These are design principles, not
@@ -33,9 +34,9 @@ suggest one transition clock, but wrapping private SkyLight calls in a
 transaction has no documented guarantee of atomic or synchronized display.
 [Advanced animation timing](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/AdvancedAnimationTricks/AdvancedAnimationTricks.html).
 
-## Public APIs and their limits
+## Public APIs and Their Limits
 
-Availability below was checked against the installed Xcode SDK headers
+Availability below was checked against the Xcode SDK headers
 (`NSScreen.h`, `NSView.h`, `NSWindow.h`, `NSAccessibility.h`,
 `CADisplayLink.h`, `CAAnimation.h`, `CVDisplayLink.h`).
 
@@ -61,29 +62,22 @@ not promise that every destination application has rendered its first frame;
 do not turn it into a presentation fence or add an arbitrary waiting timer.
 [Notification contract](https://developer.apple.com/documentation/appkit/nsworkspace/activespacedidchangenotification).
 
-## Applying this to the lcs.11 baseline
+## Applying This to the Window Fade
 
-The subsequent implementation and its verification limits are in [effects](../EFFECTS.md).
+The first window fade dimmed the destination's windows, switched Space, focused
+or raised a window, then submitted the fades one by one to a timer running at up
+to 120 Hz without display sync, each with its own start time. That implied dim
+holds during slow focus and start skew between windows. A 0.9-to-1 recovery over
+150 ms is nine 60 Hz intervals, and the cubic ease-out covers 75% of the change
+in about 56 ms, leaving a subtle tail, which may read as an abrupt recovery. An
+immediate opacity write also cancels an active fade.
 
-The [navigation path](../../src/navigation/step.c) dims destination windows,
-switches Space, focuses/possibly raises a window, then submits fades one by
-one. The [worker](../../src/osax/window_fade.c) assigns each request its own start
-time and uses `1 - (1 - t)^3`; its timer runs up to 120 Hz without display sync.
-These facts imply possible dim holds during slow focus and inter-window start
-skew. Actual visibility of either artifact requires observation.
-
-The configured 0.9-to-1 recovery lasts 150 ms: nine 60 Hz intervals. The cubic
-formula covers 75% of the change in about 56 ms, leaving a subtle tail.
-This arithmetic helps explain a possible abrupt recovery; it cannot explain
-all variable durations. Also audit competing ordinary opacity/focus writes:
-an immediate opacity setter cancels an active fade in the current worker.
-
-Proposed opacity baseline: monotonic, bounded, no overshoot, deterministic
-completion; compare the current cubic with smoothstep `3t² - 2t³` under the
-same timeline. Smoothstep has zero endpoint slopes; interruption still needs
-explicit continuity handling. These are candidates, not Apple's secret curve.
-For a later spatial prototype, compare a critically damped spring preserving
-current position and velocity. Do not attach bounce to whole-Desktop opacity.
+A monotonic, bounded curve without overshoot and with deterministic completion
+is the baseline: smoothstep `3t² - 2t³` has zero endpoint slopes, and
+interruption still needs explicit continuity handling. These are choices, not
+Apple's curve. A later spatial prototype should compare a critically damped
+spring preserving position and velocity. Do not attach bounce to whole-Desktop
+opacity.
 
 A fade only changes transparency; it cannot express left/right travel.
 Adding translation to real windows would need private transforms and strict
@@ -91,17 +85,17 @@ restoration, or a separately rendered representation. Public Core Animation
 does not supply that capability for foreign windows. A snapshot prototype
 also changes live-content/input semantics and adds capture/compositing cost.
 
-The host reports two 60 Hz Dell 4K displays, each with 3008×1692 logical points
-(one portrait) and a 6016×3384 backing mode. That is about 20.36 million backing
-pixels per display; it is not proof that all pixels are repainted every frame.
+A 4K display at 3008×1692 logical points has a 6016×3384 backing mode, about
+20.36 million backing pixels; that is not proof that all pixels are repainted
+every frame.
 Apple distinguishes points, backing stores and final display scaling.
 [High-resolution rendering](https://developer.apple.com/library/archive/documentation/GraphicsAnimation/Conceptual/HighResolutionOSX/Explained/Explained.html).
-Transparency can require background blending; persistent 0.975 inactive alpha
-therefore deserves its own A/B measurement. It does not follow that opacity
-accounts for the measured WindowServer CPU or that alpha 1 eliminates all
+Transparency can require background blending, so a persistent inactive-window
+alpha below 1 deserves its own A/B measurement. It does not follow that opacity
+accounts for WindowServer CPU or that alpha 1 eliminates all
 compositing. [Core Animation performance](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/ImprovingAnimationPerformance/ImprovingAnimationPerformance.html).
 
-## Recommended order and acceptance gates
+## Recommended Order and Acceptance Gates
 
 1. Trace switch, focus, fade submission, cancellation and first/last alpha
    writes on one clock. Compare effects off/on and persistent opacity off/on
