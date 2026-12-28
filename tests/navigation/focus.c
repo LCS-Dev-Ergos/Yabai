@@ -37,7 +37,7 @@ static uint64_t scheduled_delay;
 static void record(char kind, ProcessSerialNumber *psn, uint32_t window_id, uint8_t event)
 {
     assert(call_count < 16);
-    calls[call_count++] = (typeof(calls[0])) { kind, psn->low, window_id, event };
+    calls[call_count++] = (__typeof__(calls[0])) { kind, psn->low, window_id, event };
 }
 
 static bool psn_equals(ProcessSerialNumber *a, ProcessSerialNumber *b)
