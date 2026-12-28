@@ -90,7 +90,7 @@ declarations; the daemon's private SkyLight and AX declarations live in
 
 `src/manifest.m` includes all production sources as one unit for `yabai_tests`
 and the daemon-message fuzzer; it is not part of the production executable.
-`yabai_unity_sources()` in `CMakeLists.txt` derives language-server compile
+`yabai_unity_sources()` in `cmake/YabaiUnity.cmake` derives language-server compile
 commands from the production units and the Dock payload. The makefile builds the
 same daemon units as CMake.
 

@@ -15,6 +15,9 @@
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "YABAI_WARNINGS_AS_ERRORS": "ON"
       }
     },
     {

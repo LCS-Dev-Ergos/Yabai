@@ -13,6 +13,23 @@ ctest --preset debug
 `-DYABAI_LINK_COMPILE_COMMANDS=OFF` when configuring to avoid changing the
 editor's root `compile_commands.json` symlink.
 
+## Build Layout and Warnings
+
+The top-level `CMakeLists.txt` builds the payload, loader, `yabai` and
+`yabai-msg`. Tests and fuzz targets are defined in `tests/CMakeLists.txt` and
+land in `build/<preset>/tests` and `build/<preset>/fuzz`; the scripting-addition
+tools are defined in `tools/CMakeLists.txt` and land in `build/<preset>/tools`.
+`BUILD_TESTING=OFF` skips the tests, `YABAI_BUILD_TOOLS=OFF` the tools. Shared
+policy lives in `cmake/YabaiTargets.cmake` as INTERFACE targets that each
+target links: warnings, sanitizers and framework lists.
+
+Every target compiles with `-Wall -Wextra`. `YABAI_WARNINGS_AS_ERRORS`, on in
+every preset and in CI, makes them errors on the targets that link
+`yabai_warnings`: `yabai`, `yabai-msg` and the tools. The payload, the loader,
+the tests and the fuzz targets link `yabai_warnings_pending` instead: their
+warnings are reported but not yet errors. A target moves to `yabai_warnings`
+once its warnings are fixed.
+
 ## CTest and Sanitizers
 
 - `yabai_tests` runs the core's unit tests against the unity build. A single
@@ -115,6 +132,9 @@ editor's root `compile_commands.json` symlink.
 - `loader_tests` runs the production loader against mocked Mach operations.
   It covers a missing sentinel, success, an early write failure and arm64
   thread-conversion cleanup without opening a Dock task port.
+- `area_headers` compiles each daemon area header alone
+  (`tools/check-area-headers.py`) to catch a header that relies on what its
+  includer happened to include first.
 - `osax_patterns` checks the payload's lookups against the local Dock binary
   on Apple Silicon when `YABAI_BUILD_TOOLS=ON` (the default). It inspects the
   binary without loading a payload; see [Scripting addition](OSAX.md).

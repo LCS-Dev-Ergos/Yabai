@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Every CMake target compiles with `-Wall -Wextra`; `YABAI_WARNINGS_AS_ERRORS` (on in the presets and CI) makes them errors where a target is already free of them. Tests and tools are in their own `CMakeLists.txt`, skipped with `BUILD_TESTING=OFF` and `YABAI_BUILD_TOOLS=OFF`, and test executables now land in `build/<preset>/tests`. A new `area_headers` test compiles each daemon area header alone. The binaries built are unchanged
+
 ### Fixed
 - Mission Control and App Exposé are detected on macOS 27.4 beta (26D5036l), where Mission Control does not create the Space that 8.0.4 waits for; upstream reports the same on 27.3.1, not checked here: `mission_control_enter` and `mission_control_exit` fire, and windows moved to another Space there leave no gap. Both report the mode `show`. Show Desktop is still not reported on macOS 27 (upstream [#2851](https://github.com/asmvik/yabai/issues/2851))
 

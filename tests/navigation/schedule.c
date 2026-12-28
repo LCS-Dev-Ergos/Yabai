@@ -59,7 +59,7 @@ static enum space_navigation_result space_navigation_execute(struct space_naviga
                                                              bool activate, bool settle, float duration)
 {
     assert(executed_count < 64);
-    executed[executed_count++] = (typeof(executed[0])) { steps, request->sid, activate, settle, duration, now };
+    executed[executed_count++] = (__typeof__(executed[0])) { steps, request->sid, activate, settle, duration, now };
     if (execute_pending) return SPACE_NAVIGATION_PENDING;
 
     now += execute_delay;
