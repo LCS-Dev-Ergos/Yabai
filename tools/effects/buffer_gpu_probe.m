@@ -1,7 +1,14 @@
 // Isolated, on-demand ScreenCaptureKit/Metal feasibility probe. It does not
 // create a window, switch Spaces, or install a daemon. Screen contents are
 // saved only with the explicit optional PNG prefix.
-// Build/run instructions and the acceptance boundary are in the companion report.
+// Results are offline measurements: they do not validate overlay placement,
+// ordering or presentation timing. Build for macOS 26 or later:
+//   clang -std=gnu11 -fobjc-arc -O2 -mmacosx-version-min=26.0 \
+//     tools/effects/buffer_gpu_probe.m -o buffer_gpu_probe \
+//     -framework Foundation -framework ScreenCaptureKit -framework Metal \
+//     -framework CoreVideo -framework CoreMedia -framework CoreGraphics \
+//     -framework IOSurface -framework ImageIO
+// tools/effects/run_headless_ab.py --smoke PROBE checks the build without capturing.
 #import <Foundation/Foundation.h>
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import <Metal/Metal.h>
