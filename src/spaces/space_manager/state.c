@@ -83,9 +83,11 @@ void space_manager_handle_display_add(struct space_manager *sm, uint32_t did)
     uint64_t *space_list = display_space_list(did, &space_count);
     if (!space_list) return;
 
+    // As many views as Spaces the system reports: the lists go on the heap.
     int list_count = 0;
-    struct view *view_list[sm->view.count];
-    CFStringRef uuid_list[sm->view.count];
+    struct view **view_list = malloc(sizeof(struct view *) * sm->view.count);
+    CFStringRef *uuid_list = malloc(sizeof(CFStringRef) * sm->view.count);
+    if (sm->view.count && (!view_list || !uuid_list)) goto out;
 
     table_for (struct view *view, sm->view, {
         view_list[list_count] = view;
@@ -125,6 +127,9 @@ void space_manager_handle_display_add(struct space_manager *sm, uint32_t did)
         CFRelease(uuid);
     }
 
+out:
+    free(view_list);
+    free(uuid_list);
     sm->current_space_id = space_manager_active_space();
     sm->last_space_id = sm->current_space_id;
 }

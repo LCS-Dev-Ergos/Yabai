@@ -82,11 +82,10 @@ static struct balance_node window_node_balance(struct window_node *node, uint32_
 
 static void window_node_split(struct view *view, struct window_node *node, struct window *window)
 {
-    struct window_node *left = malloc(sizeof(struct window_node));
-    memset(left, 0, sizeof(struct window_node));
-
-    struct window_node *right = malloc(sizeof(struct window_node));
-    memset(right, 0, sizeof(struct window_node));
+    // A view's tree has no state between a leaf and a split node to fall back to.
+    struct window_node *left = calloc(1, sizeof(struct window_node));
+    struct window_node *right = calloc(1, sizeof(struct window_node));
+    if (!left || !right) error("yabai: out of memory for a split of space %lld! abort..\n", view->sid);
 
     struct window_node *zoom = !g_space_manager.window_zoom_persist
                              ? NULL
@@ -164,13 +163,15 @@ static void window_node_clear_zoom(struct window_node *node)
 void window_node_capture_windows(struct window_node *node, struct window_capture **window_list)
 {
     if (window_node_is_leaf(node)) {
+        struct window_capture *list = *window_list;
         for (int i = 0; i < node->window_count; ++i) {
             struct window *window = window_manager_find_window(&g_window_manager, node->window_list[i]);
             if (window) {
                 struct area area = node->zoom ? node->zoom->area : node->area;
-                ts_buf_push(*window_list, ((struct window_capture) { .window = window, .x = area.x, .y = area.y, .w = area.w, .h = area.h }));
+                ts_buf_push(list, ((struct window_capture) { .window = window, .x = area.x, .y = area.y, .w = area.w, .h = area.h }));
             }
         }
+        *window_list = list;
     } else {
         window_node_capture_windows(node->left, window_list);
         window_node_capture_windows(node->right, window_list);

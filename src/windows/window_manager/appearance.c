@@ -103,9 +103,12 @@ bool window_manager_set_window_layer(struct window *window, int layer)
     CFTypeRef query = SLSWindowQueryWindows(g_connection, window_list, window_count);
     CFTypeRef iterator = SLSWindowQueryResultCopyWindows(query);
 
+    // The system decides how many windows there are: the lists go on the heap.
     int relation_count = 0;
-    uint32_t parent_list[window_count];
-    uint32_t child_list[window_count];
+    uint32_t *parent_list = malloc(sizeof(uint32_t) * window_count);
+    uint32_t *child_list = malloc(sizeof(uint32_t) * window_count);
+    uint32_t *check_list = malloc(sizeof(uint32_t) * (window_count + 1));
+    if (!parent_list || !child_list || !check_list) goto out;
 
     while (relation_count < window_count && SLSWindowIteratorAdvance(iterator)) {
         parent_list[relation_count] = SLSWindowIteratorGetParentID(iterator);
@@ -114,7 +117,6 @@ bool window_manager_set_window_layer(struct window *window, int layer)
     }
 
     int check_count = 1;
-    uint32_t check_list[window_count + 1];
     check_list[0] = window->id;
 
     for (int i = 0; i < check_count; ++i) {
@@ -125,6 +127,10 @@ bool window_manager_set_window_layer(struct window *window, int layer)
         }
     }
 
+out:
+    free(parent_list);
+    free(child_list);
+    free(check_list);
     CFRelease(query);
     CFRelease(iterator);
     CFRelease(window_list);
