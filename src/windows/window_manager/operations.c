@@ -524,12 +524,7 @@ void window_manager_wait_for_native_fullscreen_transition(struct window *window)
 {
     TIME_FUNCTION;
 
-    if (workspace_is_macos_monterey() ||
-        workspace_is_macos_ventura() ||
-        workspace_is_macos_sonoma() ||
-        workspace_is_macos_sequoia() ||
-        workspace_is_macos_tahoe() ||
-        workspace_is_macos_goldengate()) {
+    if (macos_has(MACOS_FULLSCREEN_EXIT_BY_SPACE)) {
         while (!space_is_user(space_manager_active_space())) {
 
             //

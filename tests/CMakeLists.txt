@@ -51,10 +51,10 @@ if(BUILD_TESTING)
 
     yabai_test(mission_control_layout_tests events/mission_control_layout.c)
 
-    # Two units, as the daemon has: one sets a macOS version flag, one reads it.
-    yabai_test(version_flags_tests events/version_flags.c events/version_flags_reader.m)
-    target_compile_options(version_flags_tests PRIVATE -fno-objc-arc)
-    target_link_libraries(version_flags_tests PRIVATE "-framework Cocoa")
+    # Two units, as the daemon has: one sets the macOS capabilities, one reads them.
+    yabai_test(macos_capabilities_tests events/macos_capabilities.c events/macos_capabilities_reader.m)
+    target_compile_options(macos_capabilities_tests PRIVATE -fno-objc-arc)
+    target_link_libraries(macos_capabilities_tests PRIVATE "-framework Cocoa")
 
     yabai_test(event_queue_tests event_loop/queue.c)
 

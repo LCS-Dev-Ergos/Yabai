@@ -34,7 +34,7 @@ void update_window_notifications(void)
     uint32_t *window_list;
     bool success = true;
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
+    if (macos_has(MACOS_WINDOW_LIFETIME_EVENTS)) {
         // NOTE(asmvik): Subscribe to all windows because of window_destroyed (and ordered) notifications
         capacity = g_window_manager.window.count;
         window_list = capacity ? malloc(sizeof(uint32_t) * capacity) : NULL;

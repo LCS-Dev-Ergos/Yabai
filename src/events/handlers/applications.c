@@ -240,7 +240,7 @@ static EVENT_HANDLER(APPLICATION_LAUNCHED)
     }
     APP_LAUNCH_DIAG("layout_end", view_count);
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
+    if (macos_has(MACOS_WINDOW_LIFETIME_EVENTS)) {
         update_window_notifications();
     }
     APP_LAUNCH_DIAG("end", 0);
@@ -334,7 +334,7 @@ static EVENT_HANDLER(APPLICATION_TERMINATED)
         view_clear_flag(view, VIEW_IS_DIRTY);
     }
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
+    if (macos_has(MACOS_WINDOW_LIFETIME_EVENTS)) {
         update_window_notifications();
     }
 

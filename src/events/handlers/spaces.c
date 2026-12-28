@@ -32,7 +32,7 @@ static EVENT_HANDLER(SLS_SPACE_CREATED)
         debug("%s: %lld, %d\n", __FUNCTION__, sid, type);
         space_manager_find_view(&g_space_manager, sid);
         event_signal_push(SIGNAL_SPACE_CREATED, context);
-    } else if (type == 3 && workspace_is_macos_goldengate()) {
+    } else if (type == 3 && macos_has(MACOS_MISSION_CONTROL_WINDOW_MANAGER)) {
         // Dock and other applications create Spaces of this type too; the
         // name is missing when the Space is already gone.
         CFStringRef name = SLSSpaceCopyName(g_connection, sid);

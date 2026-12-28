@@ -32,9 +32,9 @@ static bool mission_control_window_is_visible(void)
     CFArrayRef window_list = CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, 0);
     if (!window_list) return false;
 
-    bool goldengate = workspace_is_macos_goldengate();
-    CFStringRef expected_owner = goldengate ? CFSTR("WindowManager") : CFSTR("Dock");
-    int expected_layer = goldengate ? 19 : 18;
+    bool window_manager = macos_has(MACOS_MISSION_CONTROL_WINDOW_MANAGER);
+    CFStringRef expected_owner = window_manager ? CFSTR("WindowManager") : CFSTR("Dock");
+    int expected_layer = window_manager ? 19 : 18;
     int window_count = CFArrayGetCount(window_list);
     bool found = false;
 
@@ -43,7 +43,7 @@ static bool mission_control_window_is_visible(void)
 
         // Dock's was told apart by its missing name; WindowManager's has one,
         // shown only to processes allowed to record the screen.
-        if (!goldengate && CFDictionaryGetValue(dictionary, kCGWindowName)) continue;
+        if (!window_manager && CFDictionaryGetValue(dictionary, kCGWindowName)) continue;
 
         CFStringRef owner = CFDictionaryGetValue(dictionary, kCGWindowOwnerName);
         CFNumberRef layer_ref = CFDictionaryGetValue(dictionary, kCGWindowLayer);
@@ -63,7 +63,7 @@ static EVENT_HANDLER(MISSION_CONTROL_ENTER)
     // The notification behind this event on macOS 27 also reports Space changes
     // and the end of Mission Control. Where Mission Control has a Space of its
     // own, that one is followed instead, see SLS_SPACE_CREATED.
-    if (workspace_is_macos_goldengate() &&
+    if (macos_has(MACOS_MISSION_CONTROL_WINDOW_MANAGER) &&
         (mission_control_is_active() || mission_control_sid || !mission_control_window_is_visible())) return;
 
     space_navigation_snapshot_cancel();

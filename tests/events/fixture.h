@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "../../src/events/macos_capabilities.h"
+
 #define EVENT_HANDLER(event_type) void EVENT_HANDLER_##event_type(void *context, int param1)
 #define debug(...) ((void)0)
 
@@ -30,7 +32,7 @@ static int g_mouse_state, g_event_loop, g_connection;
 
 static volatile bool __pending_synthesized_gesture;
 
-static bool goldengate;
+uint32_t g_macos_capabilities;
 static uint64_t overlay_sid;
 static int space_type;
 static CFStringRef space_name;
@@ -38,7 +40,6 @@ static int names_copied, names_released;
 static int posted[4], post_count, signal_count;
 static struct view found_view;
 
-static bool workspace_is_macos_goldengate(void) { return goldengate; }
 static bool space_navigation_snapshot_owns_space(uint64_t sid) { return sid == overlay_sid; }
 static void space_navigation_snapshot_space_changed(void) {}
 static int SLSSpaceGetType(int cid, uint64_t sid) { return space_type; }
@@ -89,7 +90,7 @@ static void window_manager_validate_and_check_for_windows_on_space(void *sm, voi
 
 static void reset(void)
 {
-    goldengate = true;
+    g_macos_capabilities = macos_capabilities_of(27);
     overlay_sid = 0;
     space_type = 3;
     space_name = "SpacesBarWindowController";
