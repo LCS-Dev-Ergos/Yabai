@@ -1,8 +1,8 @@
 #!/usr/bin/env sh
 
 #
-# This script installs the pinned upstream asmvik release from GitHub.
-# The signed LCS fork is packaged separately through nix-darwin.
+# This script installs the pinned release of this fork from GitHub.
+# VERSION and EXPECTED_HASH are set by hand once a release is published.
 # Depends on curl, shasum, tar, cp, cut.
 #
 # ARG1:   Directory in which to store the yabai binary; must be an absolutepath.
@@ -56,10 +56,10 @@ if [ ! -w "$MAN_DIR" ]; then
     exit 1
 fi
 
-AUTHOR="asmvik"
+AUTHOR="LCS-Dev-Ergos"
 NAME="yabai"
-VERSION="7.1.25"
-EXPECTED_HASH="76f383841570bfe1e3fd24cedd9b1a4b804b43b0f39c86a951c97d187fc6b1b4"
+VERSION="8.0.4"
+EXPECTED_HASH="ce198af6feed130619d2f4b63d52461ac4c633bc9392ad90f8cd186c44180b96"
 TMP_DIR="./${AUTHOR}-${NAME}-v${VERSION}-installer"
 
 mkdir $TMP_DIR
@@ -89,7 +89,7 @@ if [ "$FILE_HASH" = "$EXPECTED_HASH" ]; then
     echo "Sudoers file configuration row:"
     echo "  $(whoami) ALL=(root) NOPASSWD: sha256:$(shasum -a 256 ${BIN_DIR}/yabai | cut -d " " -f 1) ${BIN_DIR}/yabai --load-sa"
     echo ""
-    echo "README: https://github.com/asmvik/yabai/wiki/Installing-yabai-(latest-release)#configure-scripting-addition"
+    echo "README: https://github.com/${AUTHOR}/${NAME}/blob/dev/docs/OSAX.md"
 else
     echo "Hash does not match the expected value.. abort."
     echo "Expected hash: $EXPECTED_HASH"

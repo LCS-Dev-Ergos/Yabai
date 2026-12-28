@@ -96,6 +96,8 @@ asciidoctor -b manpage doc/yabai.asciidoc -o doc/yabai.1
    that `yabai --version` matches the tag, and publishes a tarball (`yabai`,
    `yabai-msg`, the manual and examples) with its SHA-256, Nix hash and
    designated requirement.
+5. Set `VERSION` and `EXPECTED_HASH` in `scripts/install.sh` to the published
+   archive in the next change to `dev`.
 
 Downstream packaging pins a published release and is maintained outside this
 repository.

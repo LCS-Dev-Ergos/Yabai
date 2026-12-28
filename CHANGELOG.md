@@ -6,6 +6,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 ### Changed
+- `scripts/install.sh` installs this fork's release instead of upstream 7.1.25, and the README links to this fork's documentation, changelog and releases
 - Every CMake target compiles with `-Wall -Wextra`; `YABAI_WARNINGS_AS_ERRORS` (on in the presets and CI) makes them errors where a target is already free of them. Tests and tools are in their own `CMakeLists.txt`, skipped with `BUILD_TESTING=OFF` and `YABAI_BUILD_TOOLS=OFF`, and test executables now land in `build/<preset>/tests`. A new `area_headers` test compiles each daemon area header alone. The binaries built are unchanged
 
 ### Fixed
