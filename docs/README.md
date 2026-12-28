@@ -3,7 +3,7 @@
 How the fork works:
 
 - [Architecture](ARCHITECTURE.md): components, threads, events, state
-  ownership, known risks and the refactor plan. Start here.
+  ownership and known limits. Start here.
 - [Navigation](NAVIGATION.md): `space --navigate`, pacing, relative requests,
   focus and raise.
 - [Effects](EFFECTS.md): the snapshot crossfade, the veil, window fades and the
@@ -15,12 +15,12 @@ How it is checked:
 
 - [Testing](TESTING.md): CTest presets, sanitizers, fuzzing, analyzer and the
   live checks with presented frames.
-- [Performance](PERFORMANCE.md): measurements of navigation and effects,
-  release by release.
+- [Performance](PERFORMANCE.md): how navigation and effects are measured, the
+  figures behind current decisions and open work.
 - [Development and releases](RELEASING.md): versions, branches, the gates a
   change passes and the release steps.
 
-Design:
+Design (dated records that describe their own point in time):
 
 - [Version 8 delivery plan](design/VERSION-8-DELIVERY-PLAN.md): integration
   sequence, ownership, reliability work and acceptance gates for version 8.
@@ -34,8 +34,9 @@ Research:
 
 ## Reports
 
-[Reports](reports/) record what each investigated release or candidate showed
-live. Files are named `Title-Words_VERSION.md`, where the version is the
+[Reports](reports/) record what each investigated release or candidate showed.
+They are dated records that describe their own point in time, not the current
+behaviour. Files are named `Title-Words_VERSION.md`, where the version is the
 release the report examines or the candidate it led to, as in
 `Title-Words_8.1.0.md`; reports up to 8.0.0-lcs.5 keep their
 `Title-Words_VERSION-lcsN.md` names. Raw measurements that
@@ -68,3 +69,10 @@ Version 8.0.0-lcs.2:
 Version 8.0.0-lcs.3:
 
 - [IPC audit](reports/IPC-Audit_8.0.0-lcs3.md)
+
+Version 8.0.0-lcs.4:
+
+- [Loader and payload review](reports/Loader-Payload-Review_8.0.0-lcs4.md)
+- [Loader and payload corrections](reports/Loader-Payload-Corrections_8.0.0-lcs4.md)
+- [Scripting-addition audit](reports/OSAX-Audit_8.0.0-lcs4.md)
+- [Navigation flash](reports/Navigation-Flash_8.0.0-lcs4.md)

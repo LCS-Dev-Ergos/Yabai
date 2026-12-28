@@ -13,42 +13,36 @@ ctest --preset debug
 `-DYABAI_LINK_COMPILE_COMMANDS=OFF` when configuring to avoid changing the
 editor's root `compile_commands.json` symlink.
 
-## CTest and sanitizers
+## CTest and Sanitizers
 
-- `yabai_tests` runs the core's unit tests against the unity build. Synthetic
-  views cover BSP insertion and removal, geometry, rotation, mirroring,
-  balancing, equalizing, traversal and directional lookup. Layout tests run
-  the actual Space commands with fixed display geometry and visibility;
-  window tests cover rule matching and effects and managed-window relations.
-  NUL-separated requests check dispatch and replies in all seven command
-  domains, plus state changes in the mutating domains. A single case runs with
-  `build/debug/tests/yabai_tests <test-name>`; the regular CTest run selects
-  every case. These tests also cover navigation arguments, opacity-policy
-  protocol, signal dispatch and storage bounds, scripting-addition request
-  size, the payload handshake parser, refusal of an unauthenticated local
-  listener, an overall handshake deadline, a failing install signer and
-  malformed `SUDO_UID` or the console user without one, and query string
-  escaping. The signal tests launch
-  harmless local shell actions and check socket lifetime, isolated event
-  variables, retained standard output/error and that an action answers for
-  its own privacy permissions. They do not run the daemon.
-  The daemon-socket tests bound reading a request and writing its reply against
-  a client that sends nothing, trickles its request, hangs up or never reads,
-  check the reply that tells a client why its request was refused, including
-  the one past 128 waiting connections, and run requests through the message
-  handler. The client tests drive the code shared by `yabai -m` and `yabai-msg`
-  against a fake daemon: the packed request, output and failure lines, a 1 MB
-  reply, and a refusal that arrives while a long request is still being sent.
-  The pattern tests check the cost estimate of rule and signal patterns
-  against accepted and refused shapes, without compiling the refused ones, and
-  the refusal through `rule` and `signal`. The event-loop test checks that the
-  loop's semaphore is private and that a merged mouse move adds no wake-up. The value tests check that
-  decimal settings and `window --opacity` take whole numbers, that negative or
-  non-finite durations, ratios, positions and sizes and grids without rows or
-  columns are refused before anything changes, that labels and scratchpad
-  names are escaped in JSON, that a repeated rule or signal key releases what
-  it replaces (memory is measured only in a build without sanitizers), and that
-  the configuration file runs from a path with spaces and shell characters.
+- `yabai_tests` runs the core's unit tests against the unity build. A single
+  case runs with `build/debug/tests/yabai_tests <test-name>`; CTest runs all of
+  them. They do not run the daemon. They cover:
+  - synthetic views: BSP insertion and removal, geometry, rotation, mirroring,
+    balancing, equalizing, traversal and directional lookup; the Space layout
+    commands with fixed display geometry; window rules and managed-window
+    relations;
+  - NUL-separated requests: dispatch and replies in all seven command domains,
+    state changes in the mutating ones, navigation arguments;
+  - the daemon socket: bounds on reading a request and writing its reply against
+    a client that sends nothing, trickles, hangs up or never reads; the reply
+    that says why a request was refused, including past 128 waiting connections
+    and when the event queue is full; and the client code shared by `yabai -m`
+    and `yabai-msg` against a fake daemon;
+  - the payload side: opacity-policy protocol, request size, handshake parsing,
+    refusal of an unauthenticated listener, the overall handshake deadline, a
+    failing install signer, a malformed `SUDO_UID` and a console without a user;
+  - signals: dispatch, storage bounds, socket lifetime, isolated event
+    variables, retained standard output and error, and that an action answers
+    for its own privacy permissions (the tests run harmless local shell
+    actions);
+  - values and names: decimal settings, refusal of negative or non-finite
+    durations, ratios, positions, sizes and grids, JSON escaping of labels and
+    scratchpad names, release of a repeated rule or signal key (memory measured
+    only without sanitizers), a configuration path with spaces and shell
+    characters;
+  - pattern cost estimates, a private event-loop semaphore, application and
+    window observation.
 - `navigation_tests` checks the fork's [space navigation](NAVIGATION.md)
   implementation with simulated OS calls, including rapid repeats, failure
   restoration, the starting Desktop of relative navigation, the raise for
@@ -69,18 +63,36 @@ editor's root `compile_commands.json` symlink.
   newer navigation, another command or a focus change; and both raise paths.
 - `navigation_schedule_tests` runs the pacing queue on a simulated clock: the
   rhythm, the burst and held-key blend durations, the wait for an activation
-  and its confirmation, key repeats, reversals, Desktop numbers, the ten-switch
+  and its confirmation, key repeats, reversals, Desktop numbers, the four-switch
   limit with its jumps and replacement (every press reaching the destination),
   which step settles a Desktop, refused requests, clicks, other commands,
   failed steps, early wakes, and a step that waits for its capture: nothing
   else starts meanwhile, and a late report after a cancellation changes
   nothing.
+- `navigation_captured_schedule_tests` connects the asynchronous step to the
+  schedule: clicks, superseded captures, late callbacks, destination and focus
+  decisions.
+- `navigation_ingress_tests` uses the real socket admission, token and selector
+  parser, command and schedule with simulated host services: numeric and mixed
+  bursts, wrapping, duplicate targets, invalid input, rejected queues,
+  cancellation, the `veil` effect, and a request without an effect taking the
+  settings in force when it was read.
+- `navigation_snapshot_tests` checks the crossfade and veil, see
+  [snapshot tests](#snapshot-tests).
 - `navigation_queue_tests` checks how relative requests are recognized and
   merged while one waits: repeats, separate presses, directions, interleaved
   queries, allocation failure and concurrent admission/consumption.
 - `event_queue_tests` checks the event loop's queue: order when events wrap
   around the ring's end, growth, merged mouse moves, allocation failure and
   concurrent producers.
+- `space_event_tests` checks the Space notification handlers, including Mission
+  Control detection on macOS 27.
+- `version_flags_tests` checks that the macOS version flags set in one
+  translation unit are read by the others.
+- `animation_tests` runs window animations with SkyLight, Dock, JankyBorders and
+  the display link simulated: no request to Dock or JankyBorders holds the
+  animation lock, a replaced animation races with nothing (run under
+  `thread-sanitize`), and a failed setup moves the windows directly.
 - `socket_identity_tests` runs the daemon's peer check against real
   processes: `nc` connected to a socket of the test passes `anchor apple` in
   full once, and a second `nc` passes from the cache of trusted code; another
@@ -106,8 +118,8 @@ editor's root `compile_commands.json` symlink.
 - `osax_patterns` checks the payload's lookups against the local Dock binary
   on Apple Silicon when `YABAI_BUILD_TOOLS=ON` (the default). It inspects the
   binary without loading a payload; see [Scripting addition](OSAX.md).
-- `sanitize` instruments yabai and its unit tests with ASan and UBSan.
-- `thread-sanitize` uses TSan and UBSan instead. Run it separately from ASan.
+The `sanitize` preset instruments yabai and its unit tests with ASan and UBSan;
+`thread-sanitize` uses TSan and UBSan instead. Run them separately.
 
 ```sh
 cmake --preset sanitize
@@ -156,16 +168,16 @@ else it records, so they can be read shortly afterwards:
 
 In zsh, a bare `log` is a builtin, hence the full path.
 
-## Live navigation tests
+## Live Navigation Tests
 
 `tools/live` drives the installed daemon through its socket, as skhd does, so
-it changes the Desktop and focus on screen: announce a run first. Each tool
+it changes the Desktop and focus on screen. Each tool
 waits for five seconds without keys or clicks, stops at the next one, and
 restores the Desktop and window it started from. Its helpers `space_poll` and
 `ax_focused` are built with the other tools into `build/<preset>/tools`
 (`YABAI_TOOLS` overrides the directory).
-The helper selects the candidate's private socket when it exists and the
-installed daemon's legacy `/tmp` socket during the transition.
+They use the daemon's private socket, or the upstream `/tmp` socket when that
+does not exist.
 For a signed daemon that enforces its designated requirement, set
 `YABAI_LIVE_CLIENT=binary` so the harness sends requests through the signed
 `/opt/yabai/bin/yabai -m` client. `YABAI_LIVE_BINARY` overrides that path.
@@ -175,12 +187,9 @@ An unsigned local daemon/payload pair can be compiled explicitly with
 `cmake --preset debug -DYABAI_ALLOW_UNSIGNED_LOCAL=ON` or
 `make UNSIGNED_LOCAL=1`. The default build rejects unsigned socket peers.
 Never use the local option for a release; it applies to both socket servers.
-When `--load-sa` installs a different payload version, it restarts Dock.
-That first invocation exits nonzero because it has not validated a running
-payload. Run `--load-sa` again after Dock returns to inject and validate it;
-zero means the signed Dock process answered with the expected payload version
-and required attributes.
-Restore the installed signed payload and daemon after a local smoke.
+Installing a build or running `sudo yabai --load-sa` can restart Dock (see
+[scripting addition](OSAX.md)); it is a manual step, never automated. Restore
+the installed signed payload and daemon after a local smoke run.
 
 ```sh
 python3 tools/live/burst.py 2 0.25 taps 5 100 -- held 1500 -- reverse 3 100 -- back 4 2 100
@@ -200,7 +209,7 @@ measures crossfade steps.
 `focus_reverse.py` repeats three `next` and three `prev` and checks the Desktop
 and focus they end on.
 
-## Presented bar frames
+## Presented Bar Frames
 
 The opt-in probe records the display's presented frames with existing Screen
 Recording permission. Build it locally:
@@ -212,8 +221,8 @@ xcrun clang -fobjc-arc -O2 tools/effects/frame_capture.m \
   -o build/tools/effects-frame-capture
 ```
 
-Announce the test before running it. Choose two existing ordinary Desktops on
-the same display; this example uses the empty 9 and 10 on the test host:
+The check switches Desktops on screen. Choose two existing ordinary Desktops on
+the same display (here 9 and 10); `--yabai PATH` selects the client:
 
 ```sh
 python3 tools/effects/check_bar.py 9 10 \
@@ -229,13 +238,13 @@ and 2 means the run or restoration failed. It saves frame measurements and
 JSON results locally. `--images` also saves PNGs for inspection and adds
 capture work; do not use that mode to benchmark frame timing.
 
-The top 40 logical points are specific to this bar layout. Its endpoint-based
-luminance check catches the [lcs.21 disappearance](reports/Space-Crossfade_7.1.25-lcs22.md),
-but cannot establish Finder icon visibility, focus correctness throughout a
+The check looks at the top 40 logical points, the height of the status bar it
+was written for. Its endpoint-based luminance check catches a bar that disappears
+during the transition, but cannot establish Finder icon visibility, focus correctness throughout a
 burst, smooth motion or CPU/GPU performance. Notifications and changing bar
 content can affect the score; inspect images when the result is ambiguous.
 
-### Desktop icons and the isolated renderer
+### Desktop Icons and the Isolated Renderer
 
 For empty Desktops with identical wallpaper and icons, add `--images
 --static-desktop` (requires Pillow). The check uses a fixed mask of bright
@@ -263,9 +272,9 @@ if it only fell back without animating. Its capture permission and process
 lifecycle differ from the signed daemon, so passing this probe does not certify
 installed integration, rapid queued navigation or keyboard focus.
 
-Bar visibility alone does **not** validate a crossfade. On lcs.23 it passed
-while the destination appeared, the outgoing image returned and the transition
-then finished. For a static occupied-to-empty pair with distinct central content,
+Bar visibility alone does **not** validate a crossfade: it passes while the
+destination appears, the outgoing image returns and the transition then
+finishes. For a static occupied-to-empty pair with distinct central content,
 record without PNG encoding and use the separate progression check:
 
 ```sh
@@ -274,8 +283,8 @@ python3 tools/effects/check_bar.py 4 1 \
   --output build/blend-check --blend
 ```
 
-Add `--snapshot-probe build/tools/snapshot-crossfade --effects snapshot` to test the
-candidate helper. `--snapshot-warm` also exposes prepare/cancel flashes.
+Add `--snapshot-probe build/tools/snapshot-crossfade --effects snapshot` to test
+the isolated helper. `--snapshot-warm` also exposes prepare/cancel flashes.
 `tools/effects/check_blend.py CAPTURE_DIRECTORY` can analyze saved `frames.txt`
 and `result.json`. It projects central RGB along the static source-to-target
 change, rejecting backward progress or overshoot above 0.08 and fewer than four
@@ -285,6 +294,8 @@ invalidate this check; empty-to-empty icon visibility needs the separate
 `--images --static-desktop` check. PNG capture can hide timing defects by slowing
 the recorder, so it must not be used for progression acceptance.
 
+## Snapshot Tests
+
 `navigation_snapshot_tests` exercises the actual asynchronous renderer with
 mocked capture/window dependencies and real timers. It checks endpoint release,
 cancellation, window/context/auxiliary-Space failures, late capture, a single in-flight
@@ -293,7 +304,7 @@ window's colour space before drawing, the auxiliary Spaces the daemon
 recognises as its own and the watchdog; and the asynchronous capture: its
 callback and deadline reports, tokens, late and denied captures, a late
 request call, cancellation and retirement by a synchronous preparation. Debug, ASan/UBSan and TSan cover this target; presented
-frames still require the live probe and installed-release check.
+frames still require the live probe and a check of the installed release.
 The same target covers the veil, which needs no capture and so also runs on
 macOS before 26: the window at resolution 1.0 drawn solid black, its opacity
 set before it is ordered in, no capture call, the fade's alphas within the
@@ -325,7 +336,7 @@ The unity tests check get, set and refusal of `navigation_effect`,
 without effect takes the type and duration set when it was read, and the
 queue tests that it is recognised and merged like one that names them.
 
-### Transition timing
+## Transition Timing
 
 Two tools separate where the time of a transition goes. The headless one never
 changes a Desktop: it runs the production capture request and the production
@@ -356,7 +367,7 @@ guard and restoration of the other live tools; announce the run. Probe and
 client launches add process start-up to every variant alike, so compare
 variants with each other rather than with the daemon's own internal phases.
 
-## Static analysis
+## Static Analysis
 
 ```sh
 tools/analyze.sh
@@ -423,17 +434,14 @@ Branch and pull-request CI runs each target for 60 seconds, enforces a
 120-second outer limit per test, and uploads failure inputs and the CTest log
 on failure. A clean run is a bounded parser check,
 not validation of Dock integration, authentication or animation behavior.
-The sanitizer CI job also runs the event queue, fade, navigation queue,
-schedule and snapshot tests separately under ThreadSanitizer.
+The sanitizer CI job also runs `event_queue_tests`, `fade_tests`,
+`navigation_queue_tests`, `navigation_schedule_tests` and
+`navigation_snapshot_tests` under ThreadSanitizer.
 
-## Live release checks
+## Live Release Checks
 
-Installing a build or running `sudo yabai --load-sa` can restart Dock. The
-maintainer approves any change to the active installation and any payload
-load; automated tooling does not perform them. After the system is switched
-to the signed release, check space creation, destruction, focus and moves
-(`space --move`, `--swap` and `--display`), plus window opacity, layer, shadow
-and sticky state. Verify the load result and query spaces through the signed
-`yabai` binary. The unsigned `sa_client` works directly against the payload
-only in an explicit unsigned local build. On macOS 27 the payload handshake
-expects attribute bits `0x5D`.
+Installing a build or loading the payload changes the running system and is done
+by hand. After switching to a signed release, verify the `--load-sa` result and
+run the checks in step 6 of
+[updating for a new macOS release](OSAX.md#updating-for-a-new-macos-release).
+On macOS 27 the payload handshake reports attribute bits `0x5D`.

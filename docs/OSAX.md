@@ -1,7 +1,8 @@
-# Scripting addition
+# Scripting Addition
 
 The scripting addition (SA) lets yabai do what only Dock.app can: focus,
-create, destroy and move spaces, and change window opacity, layer, shadow and
+create, destroy and move spaces, move windows between spaces on macOS releases
+that refuse the direct call, and change window opacity, layer, shadow and
 order. It is a payload injected into Dock that listens on a Unix socket for
 requests from yabai. It depends on private Dock code located by byte patterns,
 so most macOS releases break part of it.
@@ -25,9 +26,9 @@ restart returns a nonzero status because the new payload has not yet answered.
 Run `sudo yabai --load-sa` again after Dock returns; only a verified handshake
 returns zero. The usual yabairc runs it from a `dock_did_restart` signal.
 The payload goes to the Dock of the user `SUDO_UID` names. Run by root
-without sudo, as nix-darwin's boot daemon does, `--load-sa` takes the user
-who owns the console instead; before anyone logs in there is none, and it
-fails until there is. That daemon is started again until it returns zero.
+without sudo, as from a root launchd job, `--load-sa` takes the user who owns
+the console instead; before anyone logs in there is none, and it fails until
+there is, so such a job should be restarted until it returns zero.
 
 ## Protocol
 
@@ -65,7 +66,7 @@ bits, one per lookup that succeeded:
 | `0x04` | `add_space` function | creating spaces |
 | `0x08` | `remove_space` function | destroying spaces |
 | `0x10` | `move_space` function; since macOS 27, the Dock's handler for moved spaces | moving spaces |
-| `0x20` | `set_front_window` function | nothing: the caller in `window_manager/focus.c` is compiled out |
+| `0x20` | `set_front_window` function | nothing: the daemon sends no request that uses it |
 | `0x40` | space switch animation instruction, patched to a zero duration | instant space switching |
 
 On macOS 27.2 the handshake reports `0x5D`. `--load-sa` reads the reply until
@@ -75,7 +76,7 @@ the NUL or the four bytes after it. `--load-sa` requires the lookups
 available on that macOS version: on macOS 27 it does not require `dppm` or
 `set_front_window`.
 
-## Moving spaces on macOS 27
+## Moving Spaces on macOS 27
 
 Mission Control runs in WindowManager.app since macOS 27. It moves a space in
 WindowServer, then reports the move to the Dock, whose handler updates the
@@ -116,7 +117,7 @@ Since macOS 27, Dock ships two arm64e slices. The `arm64e.x1` slice (cpusubtype
 (`7F 23 03 D5`), so function patterns wildcard their first instruction. A Mac
 runs only one slice, so both are checked statically.
 
-## Updating for a new macOS release
+## Updating for a New macOS Release
 
 Configure and build a preset (`cmake --preset debug`, `cmake --build --preset
 debug`). The tools land in `build/debug/tools/`.
@@ -150,9 +151,11 @@ debug`). The tools land in `build/debug/tools/`.
    payload.
 6. **Test live.** Install the new build, run `sudo yabai --load-sa`, then
    inspect the load result and query spaces with the signed `yabai` binary.
-   The unsigned `sa_client` can exercise the payload handlers directly only
-   in an explicit unsigned local development build; a signed payload rejects it.
-7. **SkyLight.** `window.c` queries window sub-levels with a raw MIG message
+   Check space creation, destruction, focus and moves (`space --move`,
+   `--swap` and `--display`), and window opacity, layer, shadow and sticky
+   state. The unsigned `sa_client` can exercise the payload handlers directly
+   only in an explicit unsigned local development build.
+7. **SkyLight.** `src/windows/window/properties.c` queries window sub-levels with a raw MIG message
    whose id changes between releases. `window_sub_level` finds the reply id
    `SLSGetWindowSubLevel` checks for and verifies the request id (reply id
    minus 100) on on-screen windows.
@@ -167,5 +170,5 @@ carries the change, without pre-release suffix: a payload changed for 8.1.0 is
 for the other. A release that leaves the payload alone keeps the version, and
 with it the payload already loaded in Dock.
 
-Payloads up to `2.1.31-lcs.16` were numbered `<original version>-lcs.<n>`;
-`2.1.31-lcs.16` stays until the payload next changes.
+The current `OSAX_VERSION`, `2.1.31-lcs.16`, predates this scheme
+(`<original version>-lcs.<n>`) and stays until the payload next changes.
