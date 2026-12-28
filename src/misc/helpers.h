@@ -731,7 +731,7 @@ static void cgimage_restore_alpha_pixels(uint32_t *pixel, size_t pixel_count)
     }
 }
 
-static CGImageRef cgimage_restore_alpha(CGImageRef image)
+static CGImageRef cgimage_restore_alpha(CGImageRef image) CF_RETURNS_RETAINED
 {
     size_t width = CGImageGetWidth(image);
     size_t height = CGImageGetHeight(image);

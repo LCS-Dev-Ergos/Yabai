@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+- Mission Control and App Exposé are detected on macOS 27.4 beta (26D5036l), where Mission Control does not create the Space that 8.0.4 waits for; upstream reports the same on 27.3.1, not checked here: `mission_control_enter` and `mission_control_exit` fire, and windows moved to another Space there leave no gap. Both report the mode `show`. Show Desktop is still not reported on macOS 27 (upstream [#2851](https://github.com/asmvik/yabai/issues/2851))
 
 ## [8.0.4] - 2026-12-28
 ### Changed

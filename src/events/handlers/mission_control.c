@@ -25,8 +25,47 @@ static EVENT_HANDLER(MISSION_CONTROL_SHOW_DESKTOP)
     event_signal_push(SIGNAL_MISSION_CONTROL_ENTER, (void*)(uintptr_t)g_mission_control_mode);
 }
 
+// Whether the window Mission Control and App Expose keep on screen is there.
+// WindowManager draws it on macOS 27, Dock did before.
+static bool mission_control_window_is_visible(void)
+{
+    CFArrayRef window_list = CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, 0);
+    if (!window_list) return false;
+
+    bool goldengate = workspace_is_macos_goldengate();
+    CFStringRef expected_owner = goldengate ? CFSTR("WindowManager") : CFSTR("Dock");
+    int expected_layer = goldengate ? 19 : 18;
+    int window_count = CFArrayGetCount(window_list);
+    bool found = false;
+
+    for (int i = 0; i < window_count && !found; ++i) {
+        CFDictionaryRef dictionary = CFArrayGetValueAtIndex(window_list, i);
+
+        // Dock's was told apart by its missing name; WindowManager's has one,
+        // shown only to processes allowed to record the screen.
+        if (!goldengate && CFDictionaryGetValue(dictionary, kCGWindowName)) continue;
+
+        CFStringRef owner = CFDictionaryGetValue(dictionary, kCGWindowOwnerName);
+        CFNumberRef layer_ref = CFDictionaryGetValue(dictionary, kCGWindowLayer);
+        if (!owner || !layer_ref) continue;
+
+        int layer = 0;
+        CFNumberGetValue(layer_ref, kCFNumberIntType, &layer);
+        found = layer == expected_layer && CFEqual(owner, expected_owner);
+    }
+
+    CFRelease(window_list);
+    return found;
+}
+
 static EVENT_HANDLER(MISSION_CONTROL_ENTER)
 {
+    // The notification behind this event on macOS 27 also reports Space changes
+    // and the end of Mission Control. Where Mission Control has a Space of its
+    // own, that one is followed instead, see SLS_SPACE_CREATED.
+    if (workspace_is_macos_goldengate() &&
+        (mission_control_is_active() || mission_control_sid || !mission_control_window_is_visible())) return;
+
     space_navigation_snapshot_cancel();
     debug("%s:\n", __FUNCTION__);
     g_mission_control_mode = MISSION_CONTROL_MODE_SHOW;
@@ -42,33 +81,7 @@ static EVENT_HANDLER(MISSION_CONTROL_CHECK_FOR_EXIT)
 {
     if (!mission_control_is_active()) return;
 
-    CFArrayRef window_list = CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, 0);
-    int window_count = CFArrayGetCount(window_list);
-    bool found = false;
-
-    for (int i = 0; i < window_count; ++i) {
-        CFDictionaryRef dictionary = CFArrayGetValueAtIndex(window_list, i);
-
-        CFStringRef name = CFDictionaryGetValue(dictionary, kCGWindowName);
-        if (name) continue;
-
-        CFStringRef owner = CFDictionaryGetValue(dictionary, kCGWindowOwnerName);
-        if (!owner) continue;
-
-        CFNumberRef layer_ref = CFDictionaryGetValue(dictionary, kCGWindowLayer);
-        if (!layer_ref) continue;
-
-        uint64_t layer = 0;
-        CFNumberGetValue(layer_ref, CFNumberGetType(layer_ref), &layer);
-        if (layer != 18) continue;
-
-        if (CFEqual(CFSTR("Dock"), owner)) {
-            found = true;
-            break;
-        }
-    }
-
-    if (found) {
+    if (mission_control_window_is_visible()) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 0.1f * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
             event_loop_post(&g_event_loop, MISSION_CONTROL_CHECK_FOR_EXIT, NULL, 0);
         });
@@ -77,8 +90,6 @@ static EVENT_HANDLER(MISSION_CONTROL_CHECK_FOR_EXIT)
             event_loop_post(&g_event_loop, MISSION_CONTROL_EXIT, NULL, 0);
         });
     }
-
-    CFRelease(window_list);
 }
 
 static EVENT_HANDLER(MISSION_CONTROL_EXIT)

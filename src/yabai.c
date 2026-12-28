@@ -258,6 +258,11 @@ int main(int argc, char **argv)
             SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1327, NULL);
             SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1328, NULL);
         }
+
+        // Dock's accessibility notifications no longer report Mission Control.
+        if (workspace_is_macos_goldengate()) {
+            SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1508, NULL);
+        }
     } else {
         SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1204, NULL);
     }

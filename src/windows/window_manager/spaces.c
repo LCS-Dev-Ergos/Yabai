@@ -132,6 +132,14 @@ void window_manager_correct_for_mission_control_changes(struct space_manager *sm
         for (int j = 0; j < space_count; ++j) {
             if (space_list[j] == sid) {
                 window_manager_validate_and_check_for_windows_on_space(sm, wm, sid);
+
+                // SPACE_CHANGED skips the layout of a Space reached from Mission Control.
+                struct view *view = space_manager_find_view(sm, sid);
+                if (view->layout != VIEW_FLOAT && view_is_invalid(view)) {
+                    view_update(view);
+                    window_node_flush(view->root);
+                    view_clear_flag(view, VIEW_IS_DIRTY);
+                }
             } else {
                 space_manager_mark_view_invalid(sm, space_list[j]);
             }
