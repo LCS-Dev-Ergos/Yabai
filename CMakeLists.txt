@@ -237,6 +237,14 @@ if(CMAKE_HOST_SYSTEM_PROCESSOR STREQUAL "arm64")
     add_test(NAME loader_tests COMMAND loader_tests)
 endif()
 
+# Window animations with SkyLight, Dock and the display link simulated.
+add_executable(animation_tests tests/animation/races.c)
+target_compile_options(animation_tests PRIVATE -UNDEBUG -Wno-deprecated-declarations ${YABAI_SANITIZE_FLAGS})
+target_link_options(animation_tests PRIVATE ${YABAI_SANITIZE_FLAGS})
+target_link_libraries(animation_tests PRIVATE "-framework CoreFoundation" "-framework CoreGraphics" "-framework CoreVideo")
+add_test(NAME animation_tests COMMAND animation_tests)
+set_tests_properties(animation_tests PROPERTIES TIMEOUT 15)
+
 # libFuzzer targets for the two socket protocols, see docs/TESTING.md. They need
 # a clang that ships libFuzzer, which Apple's does not. Each also runs as a
 # short CTest test, writing new inputs to the build directory.
