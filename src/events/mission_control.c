@@ -4,6 +4,16 @@ CONNECTION_CALLBACK(connection_handler)
 {
     if (type == 1204) {
         event_loop_post(&g_event_loop, MISSION_CONTROL_ENTER, NULL, 0);
+    } else if (type == 1508) {
+        // Mission Control's window follows this by up to 200 ms, and a Space
+        // change posts it several times: look for the window after the last one.
+        static int last_notification;
+        int notification = ++last_notification;
+        for (int delay = 100; delay <= 400; delay *= 2) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delay * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+                if (notification == last_notification) event_loop_post(&g_event_loop, MISSION_CONTROL_ENTER, NULL, 0);
+            });
+        }
     } else if (type == 1327) {
         uint64_t sid; memcpy(&sid, data, sizeof(uint64_t));
         event_loop_post(&g_event_loop, SLS_SPACE_CREATED, (void *) (intptr_t) sid , 0);

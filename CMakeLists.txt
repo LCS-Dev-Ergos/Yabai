@@ -187,6 +187,17 @@ target_compile_options(space_event_tests PRIVATE -UNDEBUG ${YABAI_SANITIZE_FLAGS
 target_link_options(space_event_tests PRIVATE ${YABAI_SANITIZE_FLAGS})
 add_test(NAME space_event_tests COMMAND space_event_tests)
 
+add_executable(mission_control_tests tests/events/mission_control.c)
+target_compile_options(mission_control_tests PRIVATE -UNDEBUG ${YABAI_SANITIZE_FLAGS})
+target_link_options(mission_control_tests PRIVATE ${YABAI_SANITIZE_FLAGS})
+target_link_libraries(mission_control_tests PRIVATE "-framework ApplicationServices")
+add_test(NAME mission_control_tests COMMAND mission_control_tests)
+
+add_executable(mission_control_layout_tests tests/events/mission_control_layout.c)
+target_compile_options(mission_control_layout_tests PRIVATE -UNDEBUG ${YABAI_SANITIZE_FLAGS})
+target_link_options(mission_control_layout_tests PRIVATE ${YABAI_SANITIZE_FLAGS})
+add_test(NAME mission_control_layout_tests COMMAND mission_control_layout_tests)
+
 # Two units, as the daemon has: one sets a macOS version flag, one reads it.
 add_executable(version_flags_tests tests/events/version_flags.c tests/events/version_flags_reader.m)
 target_compile_options(version_flags_tests PRIVATE -UNDEBUG -fno-objc-arc ${YABAI_SANITIZE_FLAGS})
