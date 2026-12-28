@@ -19,6 +19,10 @@ headers = [
     'navigation/topology.h', 'navigation/admission.h',
     'navigation/schedule.h', 'navigation/step.h',
     'navigation/activation.h', 'navigation/command.h', 'hooks.h',
+    'misc/easing.h', 'misc/clock.h', 'misc/color.h', 'misc/text.h',
+    'misc/transport.h', 'misc/process.h', 'misc/corefoundation.h',
+    'misc/files.h', 'misc/config_file.h', 'misc/accessibility.h',
+    'misc/geometry.h', 'misc/image_alpha.h',
 ]
 environment = os.environ.copy()
 temporary = root / 'build/header-tmp'

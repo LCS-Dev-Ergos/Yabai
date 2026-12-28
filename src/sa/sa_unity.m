@@ -33,7 +33,9 @@
 #include "../misc/log.h"
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-function"
-#include "../misc/helpers.h"
+#include "../misc/text.h"
+#include "../misc/transport.h"
+#include "../misc/process.h"
 #include "../spaces/view.h"
 #pragma clang diagnostic pop
 #include "sa.m"
