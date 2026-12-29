@@ -47,7 +47,7 @@ int main(void)
     __pending_window_focus_id = 0;
     ax_id = 99;
     window_manager_handle_front_focus(&app);
-    assert(ax_calls == 1 && lost_id == 99);
+    assert(ax_calls == 1 && lost_id == 99 && missing_id == 99);
     assert(opacity_calls == 1 && focus_calls == 0 && signals == 0);
 
     reset();

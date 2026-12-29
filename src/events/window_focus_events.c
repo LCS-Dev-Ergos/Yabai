@@ -51,6 +51,7 @@ void window_manager_handle_front_focus(struct application *application)
             window_manager_set_window_opacity(&g_window_manager, focused_window, g_window_manager.normal_window_opacity);
         }
 
+        application_trace_missing_focus("window not tracked", application->pid, application_focused_window_id);
         window_manager_add_lost_focused_event(&g_window_manager, application_focused_window_id);
         return;
     }

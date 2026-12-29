@@ -226,9 +226,11 @@ The daemon and the payload emit signposts in subsystem `com.lcs.yabai`:
 category `navigation` for requests, steps (with how late each ran after it
 could), activations and the focus that confirms them; category `events` for
 every daemon event handled in more than 10 ms, which delays everything queued
-behind it; category `effects` for the daemon's snapshots (capture and
-preparation time, or why none was used), and every fade frame the payload
-writes.
+behind it; category `focus` for every focused window yabai could not find, with
+the reason: the front application or its window is not tracked, Accessibility
+returned an error (its code is the value), or the window has no id; category
+`effects` for the daemon's snapshots (capture and preparation time, or why none
+was used), and every fade frame the payload writes.
 Record them with Instruments' os_signpost instrument, for example by adding it
 to the Animation Hitches template, to see them against WindowServer's frames.
 The unified log keeps them as well, for a few minutes depending on how much

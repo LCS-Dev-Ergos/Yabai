@@ -5,7 +5,11 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- A signpost, category `focus`, says why yabai found no focused window. See [the testing guide](docs/Testing.md#signposts)
+
 ### Fixed
+- yabai no longer frees what it knows about an application that quits while a change to that application is still being notified
 - Window animations: a JankyBorders that stops responding no longer blocks yabai. Each message to it is given up after 100 ms, and none is sent while other animations wait
 
 ## [8.0.5] - 2026-12-29

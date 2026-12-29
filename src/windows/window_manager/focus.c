@@ -126,10 +126,13 @@ struct application *window_manager_focused_application(struct window_manager *wm
     ProcessSerialNumber psn = {0};
     _SLPSGetFrontProcess(&psn);
 
-    pid_t pid;
+    pid_t pid = 0;
     GetProcessPID(&psn, &pid);
 
-    return window_manager_find_application(wm, pid);
+    struct application *application = window_manager_find_application(wm, pid);
+    if (!application) application_trace_missing_focus("front application not tracked", pid, 0);
+
+    return application;
 }
 
 struct window *window_manager_focused_window(struct window_manager *wm)
@@ -140,6 +143,9 @@ struct window *window_manager_focused_window(struct window_manager *wm)
     if (!application) return NULL;
 
     uint32_t window_id = application_focused_window(application);
-    return window_manager_find_window(wm, window_id);
+    struct window *window = window_manager_find_window(wm, window_id);
+    if (window_id && !window) application_trace_missing_focus("window not tracked", application->pid, window_id);
+
+    return window;
 }
 #pragma clang diagnostic pop
