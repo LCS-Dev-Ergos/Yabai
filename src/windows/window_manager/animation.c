@@ -2,11 +2,15 @@
 // CVDisplayLink thread that also asks Dock to swap proxies, and JankyBorders
 // notifications. window_animations_lock guards what those threads share with the
 // event loop: the animation table, each animation's `skip` and the proxy of an
-// animation still in the table. It is never held across a request to Dock or
-// JankyBorders, which can take up to a second.
+// animation still in the table. It is never held across a request to Dock,
+// which can take up to a second, or to JankyBorders, which can take
+// JANKYBORDERS_TIMEOUT_MS for each message.
 
 double g_cv_host_clock_frequency;
 mach_port_t g_bs_port;
+
+// How long a full queue may delay one message to JankyBorders.
+#define JANKYBORDERS_TIMEOUT_MS 100
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wmissing-field-initializers"
@@ -25,7 +29,7 @@ static inline void window_manager_notify_jankyborders(struct window_animation *a
             if (skip && __atomic_load_n(&animation_list[i].skip, __ATOMIC_RELAXED)) continue;
 
             if (data.count == 512) {
-                mach_send(port, &data, sizeof(data));
+                mach_send(port, &data, sizeof(data), JANKYBORDERS_TIMEOUT_MS);
                 data.count = 0;
             }
 
@@ -35,7 +39,7 @@ static inline void window_manager_notify_jankyborders(struct window_animation *a
             ++data.count;
         }
 
-        mach_send(port, &data, sizeof(data));
+        mach_send(port, &data, sizeof(data), JANKYBORDERS_TIMEOUT_MS);
         mach_port_deallocate(mach_task_self(), port);
         if (wait) usleep(20000);
     }
@@ -227,6 +231,12 @@ static void window_manager_animate_window_list_async(struct window_capture *wind
     int thread_count = 0;
     pthread_t *threads = ts_alloc_list(pthread_t, window_count);
 
+    // Copies of the animations replaced and of those that take their place, for
+    // JankyBorders once the lock is free; only their window ids are still valid.
+    int replaced_count = 0;
+    struct window_animation *replaced = ts_alloc_list(struct window_animation, window_count);
+    struct window_animation *replacing = ts_alloc_list(struct window_animation, window_count);
+
     TIME_BODY(window_manager_animate_window_list_async___prep_proxies, {
     SLSDisableUpdate(context->animation_connection);
     pthread_mutex_lock(&g_window_manager.window_animations_lock);
@@ -263,8 +273,8 @@ static void window_manager_animate_window_list_async(struct window_capture *wind
             float alpha = 1.0f;
             SLSGetWindowAlpha(context->animation_connection, context->animation_list[i].wid, &alpha);
             window_manager_create_window_proxy(context->animation_connection, alpha, &context->animation_list[i].proxy);
-            window_manager_notify_jankyborders(&context->animation_list[i], 1, 1325, true, false);
-            window_manager_notify_jankyborders(existing_animation, 1, 1326, false, false);
+            replacing[replaced_count] = context->animation_list[i];
+            replaced[replaced_count++] = *existing_animation;
 
             CFTypeRef transaction = SLSTransactionCreate(context->animation_connection);
             SLSTransactionOrderWindowGroup(transaction, context->animation_list[i].proxy.id, 1, context->animation_list[i].wid);
@@ -287,6 +297,12 @@ static void window_manager_animate_window_list_async(struct window_capture *wind
     }
     pthread_mutex_unlock(&g_window_manager.window_animations_lock);
     });
+
+    // The new proxies first, so that a border is never without one.
+    if (replaced_count) {
+        window_manager_notify_jankyborders(replacing, replaced_count, 1325, true, false);
+        window_manager_notify_jankyborders(replaced, replaced_count, 1326, false, false);
+    }
 
     TIME_BODY(window_manager_animate_window_list_async___wait_for_threads, {
     for (int i = 0; i < thread_count; ++i) {

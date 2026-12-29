@@ -48,7 +48,7 @@ mach_msg_return_t mach_msg(mach_msg_header_t *header, mach_msg_option_t option, 
     }
     ++test_ipc_send_count;
 
-    // mach_send does not report a failure, so its caller still owns the port.
+    // The caller of mach_send still owns the port it looked up, sent or not.
     return test_ipc_send_fails ? MACH_SEND_INVALID_DEST : MACH_MSG_SUCCESS;
 }
 

@@ -135,8 +135,9 @@ a Desktop.
   one translation unit writes is read by the others.
 - `animation_tests` runs window animations with SkyLight, Dock, JankyBorders and
   the display link simulated: no request to Dock or JankyBorders holds the
-  animation lock, a replaced animation races with nothing (run under
-  `thread-sanitize`), and a failed setup moves the windows directly.
+  animation lock, a JankyBorders that stops reading delays an animation by a
+  bounded time and leaks nothing, a replaced animation races with nothing (run
+  under `thread-sanitize`), and a failed setup moves the windows directly.
 
 ### Sockets, Payload and Loader
 

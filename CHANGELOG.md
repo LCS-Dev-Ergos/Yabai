@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+- Window animations: a JankyBorders that stops responding no longer blocks yabai. Each message to it is given up after 100 ms, and none is sent while other animations wait
 
 ## [8.0.5] - 2026-12-29
 ### Changed
