@@ -1,4 +1,4 @@
-# Space Navigation with Effects
+# Space Navigation
 
 The fork adds one daemon request for keyboard and status-bar navigation:
 
@@ -150,10 +150,14 @@ the new request survives. A refused request cannot retire the capture, and late
 callbacks cannot revive it. Mission Control, display animation and window moves
 keep their cancellation policy. A failed step drops the rest of the queue.
 
-The client is answered when its request is queued, including one merged into a
-jump; failures of later steps go to the debug log. `yabai -m config
-space_navigation_pacing off` runs each request at once instead, with merged
-relative requests moving several Desktops in one switch.
+The client is answered once its request is queued, including one merged into a
+jump. A step due at once starts first: a crossfade only requests its capture
+before the reply, while a veil, a window fade or a plain switch runs to its end.
+The reply reports whether the request was accepted, not how its steps ended:
+failures go to the debug log and the signposts. `yabai -m config
+space_navigation_pacing off` runs each request to its end instead and
+reports a failure in the reply; merged relative requests then move several
+Desktops in one switch.
 
 Signposts in subsystem `com.lcs.yabai`, category `navigation`, mark each
 request, step, activation and the focus that confirms it. Measured step timings

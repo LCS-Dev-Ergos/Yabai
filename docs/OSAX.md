@@ -14,9 +14,14 @@ so most macOS releases break part of it.
 | `src/osax/payload.m` | Dylib loaded into Dock. Locates Dock internals, serves the socket. |
 | `src/osax/arm64_payload.m`, `x64_payload.m` | Per-architecture search offsets and patterns, selected by macOS version. |
 | `src/osax/pattern.h` | The pattern search, shared by the payload and `tools/osax/pattern_check`. |
+| `src/osax/window_fade*`, `window_opacity_handlers.c` | The [window fade](Effects.md#window-fade) and opacity policy, included by the payload. |
+| `src/osax/socket_path.h`, `socket_identity.h`, `socket_deadline.h` | Socket location, peer check and read deadline, shared with yabai. |
 | `src/osax/loader.m` | Injects the payload into the running Dock. |
-| `src/osax/common.h` | Socket path, `OSAX_VERSION`, attribute bits and opcodes shared with yabai. |
+| `src/osax/common.h` | Request size limit, `OSAX_VERSION`, attribute bits and opcodes shared with yabai. |
 | `src/sa/` | yabai side: install (`sa_install.m`), load and handshake (`sa_load.m`), requests (`sa_request.c`). |
+
+The payload serves macOS 11 to 26 on Intel and macOS 12 to 27 on Apple Silicon,
+the versions `verify_os_version` accepts.
 
 The payload and loader are embedded in the yabai binary. `yabai --load-sa`
 (as root) installs them to `/Library/ScriptingAdditions/yabai.osax` when the
@@ -25,6 +30,7 @@ runs the loader and validates the handshake. Installation or a requested Dock
 restart returns a nonzero status because the new payload has not yet answered.
 Run `sudo yabai --load-sa` again after Dock returns; only a verified handshake
 returns zero. The usual yabairc runs it from a `dock_did_restart` signal.
+
 The payload goes to the Dock of the user `SUDO_UID` names. Run by root
 without sudo, as from a root launchd job, `--load-sa` takes the user who owns
 the console instead; before anyone logs in there is none, and it fails until
@@ -33,7 +39,7 @@ there is, so such a job should be restarted until it returns zero.
 ## Protocol
 
 The socket is `~/Library/Caches/yabai/payload.sock` in an owner-only directory.
-The payload checks each peer's audit-token UID and Yabai's designated
+The payload checks each peer's audit-token UID and yabai's designated
 code-signing requirement before reading a request. The requirement is saved
 by the root installer in `Contents/Resources/daemon.requirement`; a changed
 requirement causes a reinstall. Unsigned development builds require the
@@ -155,10 +161,10 @@ debug`). The tools land in `build/debug/tools/`.
    `--swap` and `--display`), and window opacity, layer, shadow and sticky
    state. The unsigned `sa_client` can exercise the payload handlers directly
    only in an explicit unsigned local development build.
-7. **SkyLight.** `src/windows/window/properties.c` queries window sub-levels with a raw MIG message
-   whose id changes between releases. `window_sub_level` finds the reply id
-   `SLSGetWindowSubLevel` checks for and verifies the request id (reply id
-   minus 100) on on-screen windows.
+7. **SkyLight.** `src/windows/window/properties.c` queries window sub-levels with
+   a raw MIG message whose id changes between releases. `window_sub_level` finds
+   the reply id `SLSGetWindowSubLevel` checks for and verifies the request id
+   (reply id minus 100) on on-screen windows.
 
 ## Versioning
 

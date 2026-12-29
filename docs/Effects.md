@@ -1,10 +1,20 @@
-# Opacity Effects
+# Navigation Effects
 
-Navigation effects are temporary and separate from ordinary focus opacity. There
-are three: a [fade of the destination's windows](#window-fade), run by the Dock
-payload; a [crossfade](#desktop-crossfade) of the outgoing display; and a
-[veil](#desktop-veil) over it. The last two are windows the daemon owns, above an
-ordinary switch. Requests and settings are in [navigation](Navigation.md).
+What `space --navigate` can show while the Desktop changes. The effects are
+temporary and separate from ordinary focus opacity; requests and settings are in
+[navigation](Navigation.md).
+
+| | [Window fade](#window-fade) | [Crossfade](#desktop-crossfade) | [Veil](#desktop-veil) |
+| --- | --- | --- | --- |
+| Shows | the destination's windows, fading in | the outgoing display, fading out | black at 0.4 opacity, fading out |
+| Drawn by | the Dock payload, on the windows | a window of the daemon | a window of the daemon |
+| Needs, besides the scripting addition | nothing | macOS 26, Screen Recording permission | nothing |
+| Before Dock switches | one request to Dock | capture, drawing and two refreshes | three refreshes |
+| With Reduce Motion | suppressed | kept | kept |
+
+None appears in a [quick burst](Navigation.md#quick-bursts-and-the-queue-bound)
+or for a destination already visible or fullscreen. The crossfade and the veil
+also skip a fullscreen source, and the veil a destination without windows.
 
 ## Window Fade
 

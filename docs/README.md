@@ -6,8 +6,8 @@ How the fork works:
   ownership and known limits. Start here.
 - [Navigation](Navigation.md): `space --navigate`, pacing, relative requests,
   focus and raise.
-- [Effects](Effects.md): the snapshot crossfade, the veil, window fades and the
-  opacity policy.
+- [Navigation effects](Effects.md): window fade, crossfade and veil compared,
+  their conditions and limits.
 - [Scripting addition](OSAX.md): the Dock payload, its protocol and the
   macOS 27 lookups.
 

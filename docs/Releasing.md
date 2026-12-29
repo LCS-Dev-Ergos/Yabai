@@ -9,7 +9,7 @@ yabai follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 A release is `MAJOR.MINOR.PATCH`, tagged `vMAJOR.MINOR.PATCH`:
 
 | Change | Bump | Example |
-|---|---|---|
+| --- | --- | --- |
 | A command, setting or behaviour removed or changed so that existing configuration or bindings break | MAJOR | `9.0.0` |
 | A command, setting or behaviour added; a default changed that configuration can restore | MINOR | `8.1.0` |
 | A fix that changes no interface | PATCH | `8.0.1` |
@@ -23,8 +23,8 @@ prints and the manual link of `yabai --help`. They always hold the version being
 prepared; a pre-release tag adds its suffix only to the tag.
 
 Releases up to 8.0.0 were tagged `v<version>-lcs.<n>`. Under SemVer those are
-pre-releases of `<version>`, so `8.0.0` follows `8.0.0-lcs.5`. Reports and
-changelog entries of those releases keep their names.
+pre-releases of `<version>`, so `8.0.0` follows `8.0.0-lcs.5`. The changelog keeps
+those names.
 
 The scripting-addition payload has its own version, `OSAX_VERSION`, which changes
 only with the payload; see [scripting addition](OSAX.md#versioning).
@@ -64,6 +64,10 @@ only with the payload; see [scripting addition](OSAX.md#versioning).
    preset, as CI does.
 5. Open a pull request to `dev`. It merges with a merge commit
    (`type(scope): Merge ...`) once CI passes and the review is done.
+
+Guides in `docs/` are named in Title Case with hyphens, such as
+`Desktop-Motion.md`, and use Title Case headings; `README.md` and acronyms keep
+their form.
 
 A change to the manual's source, `doc/yabai.asciidoc`, regenerates `doc/yabai.1`
 in the same commit:
