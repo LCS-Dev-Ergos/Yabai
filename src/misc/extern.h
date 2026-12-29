@@ -81,7 +81,7 @@ extern void SLSMoveWindowsToManagedSpace(int cid, CFArrayRef window_list, uint64
 extern CGError CoreDockSendNotification(CFStringRef notification, int unknown);
 extern CGError SLSMoveWindow(int cid, uint32_t wid, CGPoint *point);
 extern CFArrayRef SLSCopyAssociatedWindows(int cid, uint32_t wid);
-extern CFTypeRef SLSWindowQueryWindows(int cid, CFArrayRef windows, int count);
+extern CFTypeRef SLSWindowQueryWindows(int cid, CFArrayRef windows, int count) CF_RETURNS_RETAINED;
 extern CFTypeRef SLSWindowQueryResultCopyWindows(CFTypeRef window_query);
 extern int SLSWindowIteratorGetCount(CFTypeRef iterator);
 extern bool SLSWindowIteratorAdvance(CFTypeRef iterator);
