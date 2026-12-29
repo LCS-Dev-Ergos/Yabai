@@ -1,7 +1,7 @@
 // `yabai -m config`: the global settings, or with --space those a Space can
 // override. Like every command, it runs on the event loop.
 
-static void handle_domain_config(FILE *rsp, struct token domain, char *message)
+void handle_domain_config(FILE *rsp, struct token domain, char *message)
 {
     TIME_FUNCTION;
 

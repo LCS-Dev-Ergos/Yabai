@@ -248,7 +248,7 @@ static double pattern_cost(const char *pattern)
 // Compiles a rule or signal pattern, or reports why not. regex_match never
 // asks where a match is, so the pattern compiles without submatch tracking,
 // which otherwise multiplies the cost of every optional part.
-static bool pattern_compile(FILE *rsp, regex_t *regex, char *key, char *value)
+bool pattern_compile(FILE *rsp, regex_t *regex, char *key, char *value)
 {
     if (pattern_cost(value) > PATTERN_COST_LIMIT) {
         daemon_fail(rsp, "regex pattern for key '%s' is too complex\n", key);

@@ -20,7 +20,7 @@ static bool parse_signal_pattern(FILE *rsp, char **text, regex_t *regex, bool *v
     return *valid;
 }
 
-static void handle_domain_signal(FILE *rsp, struct token domain, char *message)
+void handle_domain_signal(FILE *rsp, struct token domain, char *message)
 {
     TIME_FUNCTION;
 

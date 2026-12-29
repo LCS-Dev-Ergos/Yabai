@@ -1,6 +1,6 @@
 // `yabai -m query`: displays, Spaces and windows as JSON. Event loop.
 
-static void handle_domain_query(FILE *rsp, struct token domain, char *message)
+void handle_domain_query(FILE *rsp, struct token domain, char *message)
 {
     TIME_FUNCTION;
 

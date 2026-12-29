@@ -1,6 +1,6 @@
 // `yabai -m display`: --focus, --space and --label. Event loop.
 
-static void handle_domain_display(FILE *rsp, struct token domain, char *message)
+void handle_domain_display(FILE *rsp, struct token domain, char *message)
 {
     TIME_FUNCTION;
 
