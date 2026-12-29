@@ -258,3 +258,39 @@ TEST_FUNC(mouse_tap_resource_lifetime,
     mouse_handler_end(&state);
     TEST_CHECK(test_mouse_release_count, 4);
 )
+
+// Releasing a process starts by dropping its observations, on this thread.
+static int test_process_release_count;
+static bool test_process_released_on_main;
+
+void workspace_application_destroy_running_ns_application(void *context, struct process *process)
+{
+    test_process_released_on_main = pthread_main_np();
+    ++test_process_release_count;
+}
+
+static void *test_process_destroy(void *process)
+{
+    process_destroy(process);
+    return NULL;
+}
+
+// The event loop drops a process while the main thread, here, is still inside a
+// notification that reads it.
+TEST_FUNC(process_lifetime,
+    struct process *process = calloc(1, sizeof(struct process));
+    assert(process);
+    process->name = strdup("process");
+    process->pid = 77;
+
+    pthread_t event_loop;
+    assert(pthread_create(&event_loop, NULL, test_process_destroy, process) == 0);
+    pthread_join(event_loop, NULL);
+
+    TEST_CHECK(test_process_release_count, 0);
+    if (test_process_release_count == 0) TEST_CHECK(process->pid, 77);
+
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true);
+    TEST_CHECK(test_process_release_count, 1);
+    TEST_CHECK(test_process_released_on_main, true);
+)

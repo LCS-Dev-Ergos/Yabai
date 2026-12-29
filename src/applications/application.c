@@ -1,7 +1,7 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-parameter"
-#ifdef YABAI_CAPTURE_DIAGNOSTICS
 #include <os/signpost.h>
+#ifdef YABAI_CAPTURE_DIAGNOSTICS
 static void application_ax_diag(const char *phase, pid_t pid, int notification,
                                 AXError result, uint64_t duration)
 {
@@ -141,14 +141,29 @@ uint32_t application_main_window(struct application *application)
     return window_id;
 }
 
+// Records why no focused window was found, which callers only see as the lack of
+// one: a signpost in subsystem com.lcs.yabai, category focus.
+void application_trace_missing_focus(const char *reason, pid_t pid, int value)
+{
+    static os_log_t log;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ log = os_log_create("com.lcs.yabai", "focus"); });
+    os_signpost_event_emit(log, OS_SIGNPOST_ID_EXCLUSIVE, "no focused window",
+                           "%{public}s pid %d value %d", reason, pid, value);
+}
+
 uint32_t application_focused_window(struct application *application)
 {
     CFTypeRef window_ref = NULL;
-    AXUIElementCopyAttributeValue(application->ref, kAXFocusedWindowAttribute, &window_ref);
-    if (!window_ref) return 0;
+    AXError result = AXUIElementCopyAttributeValue(application->ref, kAXFocusedWindowAttribute, &window_ref);
+    if (!window_ref) {
+        application_trace_missing_focus("accessibility error", application->pid, result);
+        return 0;
+    }
 
     uint32_t window_id = ax_window_id(window_ref);
     CFRelease(window_ref);
+    if (!window_id) application_trace_missing_focus("window without an id", application->pid, 0);
 
     return window_id;
 }
