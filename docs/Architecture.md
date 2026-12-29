@@ -193,8 +193,10 @@ Main-thread callbacks post events and otherwise write only:
   ended, and the time of the last Command-Tab.
 
 In the other direction, the tap reads the mouse modifier atomically, and every
-thread reads `g_verbose` that way. This rests on a source audit: the live daemon
-has not been run under ThreadSanitizer.
+thread reads `g_verbose` that way. This rests on a source audit and on a live
+run under ThreadSanitizer, with window animations, Desktop changes, Mission
+Control and two displays. It reported no race here, and one between window
+animations, since fixed.
 
 `window_animations_lock` guards what animation threads share with the event
 loop: the animation table, each animation's `skip` and the proxy of an animation
