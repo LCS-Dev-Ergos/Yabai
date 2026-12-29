@@ -1,4 +1,4 @@
-static void *window_fade_worker(void *unused)
+static void *window_fade_worker(void *__unused unused)
 {
     pthread_mutex_lock(&window_fade_lock);
 

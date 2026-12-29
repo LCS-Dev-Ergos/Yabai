@@ -39,10 +39,11 @@ set_target_properties(payload PROPERTIES
     PREFIX "" SUFFIX "" OUTPUT_NAME payload
     LIBRARY_OUTPUT_DIRECTORY ${OSAX_OUT}
     OSX_ARCHITECTURES "${YABAI_OSAX_ARCHITECTURES}")
-target_compile_options(payload PRIVATE -O3)
+# getsegbyname is deprecated from macOS 13, which only the fuzz preset targets.
+target_compile_options(payload PRIVATE -O3 -Wno-error=deprecated-declarations)
 target_compile_definitions(payload PRIVATE YABAI_ALLOW_UNSIGNED_LOCAL=$<BOOL:${YABAI_ALLOW_UNSIGNED_LOCAL}>)
 target_link_libraries(payload PRIVATE
-    yabai_warnings_pending yabai_private_frameworks
+    yabai_warnings yabai_private_frameworks
     "-framework SkyLight" yabai_payload_frameworks yabai_identity_frameworks)
 
 add_executable(loader ${SRC}/osax/loader.m)
@@ -50,7 +51,7 @@ set_target_properties(loader PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${OSAX_OUT}
     OSX_ARCHITECTURES "${YABAI_OSAX_ARCHITECTURES}")
 target_compile_options(loader PRIVATE -O3)
-target_link_libraries(loader PRIVATE yabai_warnings_pending "-framework Cocoa")
+target_link_libraries(loader PRIVATE yabai_warnings "-framework Cocoa")
 
 # Embed both as C arrays. xxd derives the symbol names from the path, so it runs
 # from the build directory with the same relative paths as the makefile.
