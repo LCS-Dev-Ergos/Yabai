@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A signpost, category `focus`, says why yabai found no focused window. See [the testing guide](docs/Testing.md#signposts)
 
 ### Fixed
+- A display that starts or stops mirroring another one sends `display_removed` or `display_added`, as when its cable is unplugged or plugged in, instead of `display_moved`
 - `focus_follows_mouse autofocus` no longer releases a reference it does not own when the window under the pointer has another window attached to it, such as a sheet
 - yabai no longer frees what it knows about an application that quits while a change to that application is still being notified
 - Window animations: a JankyBorders that stops responding no longer blocks yabai. Each message to it is given up after 100 ms, and none is sent while other animations wait
