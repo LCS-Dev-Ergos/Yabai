@@ -2,8 +2,8 @@
 
 The daemon, its client and the Dock payload: which components exist, which
 thread runs what, how events flow, who owns each piece of state, and the known
-limits. The fork's own features are described in [navigation](NAVIGATION.md),
-[effects](EFFECTS.md) and [scripting addition](OSAX.md).
+limits. The fork's own features are described in [navigation](Navigation.md),
+[effects](Effects.md) and [scripting addition](OSAX.md).
 
 ## Components and Processes
 
@@ -339,7 +339,7 @@ object.
   Space's windows, reconciles the BSP view and flushes visible frames with AX.
   Deferring or batching it can change tiling order and focus timing, so it
   should not move off this path until signposts show, per first visit, which
-  work can safely move; see [performance](PERFORMANCE.md#open-work).
+  work can safely move; see [performance](Performance.md#open-work).
 - **Privacy permissions follow the binary.** Grants of a bare executable follow
   its path: a build run from a new path is asked again and has no crossfade
   until restart. Install at a stable, signed path.

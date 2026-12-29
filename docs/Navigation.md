@@ -13,8 +13,8 @@ yabai -m space --navigate move 3 0.95 0.1
 
 The arguments are the action (`focus` or `move`), a Space selector and,
 optionally, the effect and its duration in `[0,1]` seconds. The effect is
-`crossfade`, a [crossfade of the display](EFFECTS.md#desktop-crossfade), `veil`,
-a [veil over the display](EFFECTS.md#desktop-veil), or the starting opacity in
+`crossfade`, a [crossfade of the display](Effects.md#desktop-crossfade), `veil`,
+a [veil over the display](Effects.md#desktop-veil), or the starting opacity in
 `(0,1]` of the destination's windows. A zero duration disables it. A request
 that names neither takes both from the daemon's settings when it is read, so a
 key binding can stay the same while they change.
@@ -26,9 +26,9 @@ key binding can stay the same while they change.
 | `navigation_effect` | `on`, `off` | `on` | every step: `off` shows no effect, whatever the request named, and still switches |
 | `navigation_effect_type` | `crossfade`, `veil` | `crossfade` | requests that name no effect |
 | `navigation_effect_duration` | seconds in `[0,1]` | `0.25` | requests that name no effect |
-| `navigation_pressure_fallback` | `veil`, `keep`, `none` | `veil` | crossfade steps while macOS reports memory pressure (see [effects](EFFECTS.md#desktop-crossfade)) |
-| `navigation_fade_curve` | `smooth`, `ease_out` | `smooth` | how the crossfade and the veil fade out (see [effects](EFFECTS.md#fade-curve)) |
-| `navigation_veil_blur` | `0` to `100` | `0` | blur below the veil, at about 130 ms on the event loop (see [effects](EFFECTS.md#veil-background-blur)) |
+| `navigation_pressure_fallback` | `veil`, `keep`, `none` | `veil` | crossfade steps while macOS reports memory pressure (see [effects](Effects.md#desktop-crossfade)) |
+| `navigation_fade_curve` | `smooth`, `ease_out` | `smooth` | how the crossfade and the veil fade out (see [effects](Effects.md#fade-curve)) |
+| `navigation_veil_blur` | `0` to `100` | `0` | blur below the veil, at about 130 ms on the event loop (see [effects](Effects.md#veil-background-blur)) |
 
 Each is read and set with `yabai -m config` and lasts until the daemon exits;
 the configuration file sets them at start. `navigation_effect` and
@@ -157,7 +157,7 @@ relative requests moving several Desktops in one switch.
 
 Signposts in subsystem `com.lcs.yabai`, category `navigation`, mark each
 request, step, activation and the focus that confirms it. Measured step timings
-are in [performance](PERFORMANCE.md#navigation-latency).
+are in [performance](Performance.md#navigation-latency).
 
 ## Relative Navigation
 
@@ -238,6 +238,6 @@ success acknowledges queuing, not completed navigation.
 
 ## Verification Boundaries
 
-The `navigation_*` [tests](TESTING.md#ctest-and-sanitizers) run the production
+The `navigation_*` [tests](Testing.md#ctest-and-sanitizers) run the production
 navigation code with simulated OS calls. None establishes visual quality,
 application focus behavior or live Dock behavior.

@@ -1,5 +1,5 @@
 # Unit tests, registered with CTest, and the libFuzzer targets. Executables land
-# in <build>/tests, the fuzz targets in <build>/fuzz. See docs/TESTING.md.
+# in <build>/tests, the fuzz targets in <build>/fuzz. See docs/Testing.md.
 
 # A replacement takes the parameters of what it stands for, used or not. Linked
 # after yabai_warnings, whose -Wextra would turn the warning back on.
@@ -124,7 +124,7 @@ if(BUILD_TESTING)
             ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/check-area-headers.py)
 endif()
 
-# libFuzzer targets for the two socket protocols, see docs/TESTING.md. They need
+# libFuzzer targets for the two socket protocols, see docs/Testing.md. They need
 # a clang that ships libFuzzer, which Apple's does not. Each also runs as a
 # short CTest test, writing new inputs to the build directory.
 if(YABAI_FUZZ)

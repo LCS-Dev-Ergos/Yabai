@@ -35,7 +35,7 @@ Additional features of yabai include focus-follows-mouse, disabling animations f
 
 ## Installation and Configuration
 
-- [scripts/install.sh](scripts/install.sh) installs the release of this fork it pins, after checking its hash. To build from source, follow [docs/TESTING.md](docs/TESTING.md); [docs/RELEASING.md](docs/RELEASING.md) covers signing and releases.
+- [scripts/install.sh](scripts/install.sh) installs the release of this fork it pins, after checking its hash. To build from source, follow [docs/Testing.md](docs/Testing.md); [docs/Releasing.md](docs/Releasing.md) covers signing and releases.
 - The [&nearr;&nbsp;upstream&nbsp;wiki][yabai-wiki] explains installation methods, the scripting addition and how to uninstall yabai completely; where it differs, this fork's [guides](docs/README.md) apply.
 - Sample configuration files can be found in the [&nearr;&nbsp;examples][yabai-examples] directory. Refer to the [&nearr;&nbsp;documentation][yabai-docs] or the wiki for further information.
 - Keyboard shortcuts can be defined with [&nearr;&nbsp;skhd][gh-skhd] or any other suitable software you may prefer.

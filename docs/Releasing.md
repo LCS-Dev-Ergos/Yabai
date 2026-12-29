@@ -35,7 +35,7 @@ only with the payload; see [scripting addition](OSAX.md#versioning).
   request to it runs CI: Release build and tests, ASan/UBSan, the TSan subset,
   the analyzer and both fuzz targets.
 - `master` mirrors the original yabai repository (see
-  [upstream integration](ARCHITECTURE.md#upstream-integration)).
+  [upstream integration](Architecture.md#upstream-integration)).
 - Work happens on a short branch from `dev`, named after its kind and subject:
   `feat/`, `fix/`, `perf/`, `refactor/`, `docs/`, `test/`, `chore/`, for example
   `feat/navigation-effect-settings`.
@@ -51,7 +51,7 @@ only with the payload; see [scripting addition](OSAX.md#versioning).
 3. Add the change under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md), under
    Added, Changed, Fixed, Removed or Security, written for someone who uses
    yabai.
-4. Run the local gates (see [testing](TESTING.md)):
+4. Run the local gates (see [testing](Testing.md)):
 
    ```sh
    cmake --preset debug && cmake --build --preset debug && ctest --preset debug

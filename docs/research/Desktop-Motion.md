@@ -1,7 +1,7 @@
 # Desktop Motion Research
 
 Primary-source review, 2026-09-27. It informed the design of the navigation
-effects, described in [effects](../EFFECTS.md); it does not establish visual
+effects, described in [effects](../Effects.md); it does not establish visual
 quality or expose a supported Spaces animator.
 
 ## What Apple Documents
@@ -117,7 +117,7 @@ compositing. [Core Animation performance](https://developer.apple.com/library/ar
 5. Gate spatial springs/private compositor interpolation on an isolated visual
    prototype proving interruption, reversal, focus, live content and cleanup.
    The prior native-alpha probe did not establish rendered interpolation or
-   cancellation; see [effects](../EFFECTS.md). It remains experimental.
+   cancellation; see [effects](../Effects.md). It remains experimental.
 
 For each prototype test single presses, held keys, reversals, empty/populated
 Desktops, the same app across displays, cancellation, window close and display

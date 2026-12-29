@@ -59,7 +59,7 @@ parameters of the function it stands for, used or not.
     characters;
   - pattern cost estimates, a private event-loop semaphore, application and
     window observation.
-- `navigation_tests` checks the fork's [space navigation](NAVIGATION.md)
+- `navigation_tests` checks the fork's [space navigation](Navigation.md)
   implementation with simulated OS calls, including rapid repeats, failure
   restoration, the starting Desktop of relative navigation, the raise for
   applications with windows on two displays, the focus a burst's last step
@@ -120,7 +120,7 @@ parameters of the function it stands for, used or not.
 - `focus_tests` exercises production focus-event handling with simulated OS
   calls: reuse of pending observations, stale activations, invalid/hidden or
   minimized windows, and the normal AX fallback, including no focused window.
-- `fade_tests` checks the production [opacity engine](EFFECTS.md) with simulated
+- `fade_tests` checks the production [opacity engine](Effects.md) with simulated
   SkyLight calls, including timing, focus ownership, shared navigation epochs,
   display cadence/cancellation, failure restoration and concurrent requests.
 - `payload_tests` compiles the payload with SkyLight stubbed and checks what
