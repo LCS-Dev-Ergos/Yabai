@@ -253,13 +253,10 @@ EVENT_HANDLER(MOUSE_MOVED)
                     struct window *child = window_manager_find_window(&g_window_manager, child_wid);
                     if (!child) continue;
 
-                    CFTypeRef role = window_role(child);
+                    CFTypeRef role = window_role(child); // the window's own reference
                     if (!role) continue;
 
-                    bool valid = CFEqual(role, kAXSheetRole) || CFEqual(role, kAXDrawerRole);
-                    CFRelease(role);
-
-                    if (valid) {
+                    if (CFEqual(role, kAXSheetRole) || CFEqual(role, kAXDrawerRole)) {
                         window = child;
                         break;
                     }
