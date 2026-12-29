@@ -43,7 +43,7 @@ char *window_subrole_ts(struct window *window)
     return result;
 }
 
-static bool window_is_root(struct window *window)
+bool window_is_root(struct window *window)
 {
     bool result = false;
     CFTypeRef value = NULL;

@@ -1,6 +1,6 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-parameter"
-static DISPLAY_EVENT_HANDLER(display_handler)
+DISPLAY_EVENT_HANDLER(display_handler)
 {
     if (flags & kCGDisplayAddFlag) {
         event_loop_post(&g_event_loop, DISPLAY_ADDED, (void *)(intptr_t) did, 0);

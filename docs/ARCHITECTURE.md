@@ -74,17 +74,17 @@ src/navigation/navigation_effects.m
 src/sa/sa_unity.m                 scripting-addition client
 src/displays/displays.m           display facts and manager
 src/applications/applications.m   process table and AX applications
-src/spaces/layout_unity.m         Spaces, BSP views, windows and managers
+src/spaces/spaces.m               Spaces, BSP views and the Space manager
+src/windows/windows.m             windows, rules and the window manager
 src/events/events.m               event loop, signals and mouse input
 src/events/handlers.m             event handlers
 src/ipc/ipc.m                     message parser, seven domains and dispatch
 ```
 
-`spaces/` and `windows/` share one unit because their view and window-manager
-functions call each other heavily, as do `navigation/` and `effects/`, whose
-callbacks and schedule state interact closely. Within a unit, files still depend
-on include order. Calls across units use declarations in the owning headers and
-are checked by the compiler.
+`navigation/` and `effects/` share one unit because their callbacks and schedule
+state interact closely. Calls between files use declarations in the owning
+headers, also within a unit, and are checked by the compiler. Only the parts of
+`effects/snapshot.m`, which includes them, depend on its order.
 
 Rules for new modules: each header states the thread it runs on and the state it
 owns; callers in older files go through `hooks.h` instead of adding forward

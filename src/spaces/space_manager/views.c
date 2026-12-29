@@ -1,16 +1,6 @@
 // Space queries and view lookup, refresh and untile operations.
 // Runs on the event-loop thread.
 
-static TABLE_HASH_FUNC(hash_view)
-{
-    return *(uint64_t *) key;
-}
-
-static TABLE_COMPARE_FUNC(compare_view)
-{
-    return *(uint64_t *) key_a == *(uint64_t *) key_b;
-}
-
 bool space_manager_query_space(FILE *rsp, uint64_t sid, uint64_t flags)
 {
     TIME_FUNCTION;

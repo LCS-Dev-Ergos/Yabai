@@ -16,6 +16,7 @@
 
 #define DISPLAY_EVENT_HANDLER(name) void name(uint32_t did, CGDisplayChangeSummaryFlags flags, void *context)
 typedef DISPLAY_EVENT_HANDLER(display_callback);
+DISPLAY_EVENT_HANDLER(display_handler);
 
 #define DISPLAY_PROPERTY_LIST \
     DISPLAY_PROPERTY_ENTRY("id",        DISPLAY_PROPERTY_ID,        0x01) \

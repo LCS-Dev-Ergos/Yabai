@@ -71,7 +71,8 @@ add_executable(yabai
     ${SRC}/sa/sa_unity.m
     ${SRC}/displays/displays.m
     ${SRC}/applications/applications.m
-    ${SRC}/spaces/layout_unity.m
+    ${SRC}/spaces/spaces.m
+    ${SRC}/windows/windows.m
     ${SRC}/events/events.m
     ${SRC}/events/handlers.m
     ${SRC}/ipc/ipc.m
@@ -126,12 +127,10 @@ if(YABAI_LINK_COMPILE_COMMANDS AND NOT CMAKE_BINARY_DIR STREQUAL CMAKE_CURRENT_S
         ${CMAKE_CURRENT_SOURCE_DIR}/compile_commands.json SYMBOLIC)
 endif()
 
-# A source compiled alone sees the static prototypes of functions defined in
-# later sources, which the unity build defines.
 add_library(yabai_unity OBJECT EXCLUDE_FROM_ALL)
 yabai_c11(yabai_unity)
 target_include_directories(yabai_unity PRIVATE ${SRC} ${OSAX_OUT})
-target_compile_options(yabai_unity PRIVATE -fno-objc-arc -Wno-undefined-internal)
+target_compile_options(yabai_unity PRIVATE -fno-objc-arc)
 set(yabai_unity_prelude "")
 yabai_unity_sources(${SRC}/yabai_main.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/misc/misc.m yabai_unity yabai_unity_prelude 0)
@@ -139,7 +138,8 @@ yabai_unity_sources(${SRC}/navigation/navigation_effects.m yabai_unity yabai_uni
 yabai_unity_sources(${SRC}/sa/sa_unity.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/displays/displays.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/applications/applications.m yabai_unity yabai_unity_prelude 0)
-yabai_unity_sources(${SRC}/spaces/layout_unity.m yabai_unity yabai_unity_prelude 0)
+yabai_unity_sources(${SRC}/spaces/spaces.m yabai_unity yabai_unity_prelude 0)
+yabai_unity_sources(${SRC}/windows/windows.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/events/events.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/events/handlers.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/ipc/ipc.m yabai_unity yabai_unity_prelude 0)

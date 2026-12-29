@@ -1,7 +1,7 @@
 // Query serialization for WindowServer windows without AX objects.
 // Runs on the event-loop thread.
 
-static inline const char *window_layer(int level)
+const char *window_layer(int level)
 {
     if (level == g_layer_below_window_level)  return layer_str[LAYER_BELOW];
     if (level == g_layer_normal_window_level) return layer_str[LAYER_NORMAL];

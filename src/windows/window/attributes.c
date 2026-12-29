@@ -105,7 +105,7 @@ bool window_is_undersized(struct window *window)
     return false;
 }
 
-static bool window_is_minimized(struct window *window)
+bool window_is_minimized(struct window *window)
 {
     Boolean result = 0;
     CFTypeRef value;
