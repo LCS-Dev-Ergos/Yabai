@@ -1,6 +1,8 @@
 // The requests yabai sends to the payload in Dock, one connection each.
 #include "sa.h"
 
+char g_sa_socket_file[MAXLEN];
+
 // A request is built in one buffer of the payload's message size. One that
 // does not fit, such as a window list of about a thousand windows, is not
 // sent, and its caller sees the failure of a Dock that did not answer.

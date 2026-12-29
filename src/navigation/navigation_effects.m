@@ -1,6 +1,50 @@
 // Compiles navigation scheduling and its display/window effects together.
 // Their callbacks share a bounded set of event-loop hooks.
-#include "../core_prelude.h"
+#include <Cocoa/Cocoa.h>
+#include <Carbon/Carbon.h>
+#include <assert.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <math.h>
+#include <poll.h>
+#include <pthread.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/socket.h>
+#include <sys/sysctl.h>
+
+#include "../applications/application.h"
+#include "../displays/display.h"
+#include "../displays/display_manager.h"
+#include "../effects/display.h"
+#include "../effects/snapshot.h"
+#include "../effects/window_fade.h"
+#include "../events/event_loop.h"
+#include "../events/mission_control.h"
+#include "../hooks.h"
+#include "../ipc/message.h"
+#include "../misc/clock.h"
+#include "../misc/extern.h"
+#include "../misc/log.h"
+#include "../misc/process.h"
+#include "../misc/transport.h"
+#include "activation.h"
+#include "admission.h"
+#include "command.h"
+#include "schedule.h"
+#include "step.h"
+#include "topology.h"
+#include "../sa/sa.h"
+#include "../spaces/space.h"
+#include "../spaces/space_manager.h"
+#include "../spaces/view.h"
+#include "../windows/window.h"
+#include "../windows/window_manager.h"
+
 #include "admission.c"
 #include "topology.c"
 #include "activation.c"

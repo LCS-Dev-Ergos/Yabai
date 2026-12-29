@@ -1,3 +1,5 @@
+struct display_manager g_display_manager;
+
 bool display_manager_query_displays(FILE *rsp, uint64_t flags)
 {
     TIME_FUNCTION;

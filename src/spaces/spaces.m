@@ -1,5 +1,40 @@
 // Compiles the Space and view logic together.
-#include "../core_prelude.h"
+#include <Cocoa/Cocoa.h>
+#include <Carbon/Carbon.h>
+#include <assert.h>
+#include <limits.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <objc/runtime.h>
+
+#include "../applications/application.h"
+#include "../displays/display.h"
+#include "../displays/display_manager.h"
+#include "../events/event_loop.h"
+#include "../events/macos_capabilities.h"
+#include "../events/mission_control.h"
+#include "../events/workspace.h"
+#include "../misc/corefoundation.h"
+#include "../misc/extern.h"
+#include "../misc/geometry.h"
+#include "../misc/hashtable.h"
+#include "../misc/log.h"
+#include "../misc/macros.h"
+#include "../misc/sbuffer.h"
+#include "../misc/text.h"
+#include "../misc/timer.h"
+#include "../misc/ts.h"
+#include "../sa/sa.h"
+#include "space.h"
+#include "space_manager.h"
+#include "space_op_error.h"
+#include "view.h"
+#include "../windows/window.h"
+#include "../windows/window_manager.h"
+
 #include "space.c"
 #include "view/feedback.c"
 #include "view/geometry.c"

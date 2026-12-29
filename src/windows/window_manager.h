@@ -3,6 +3,10 @@
 
 #include "../core_types.h"
 
+struct rule_effects;
+struct space_manager;
+struct window_capture;
+
 // Area: window_manager/*.c owns tables, rules, layout operations, focus,
 // appearance, animation, scratchpads and Space reconciliation.
 // Threads: startup initializes it; the event loop owns ordinary mutations;

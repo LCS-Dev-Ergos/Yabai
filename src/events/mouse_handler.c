@@ -1,3 +1,5 @@
+struct mouse_state g_mouse_state;
+
 static inline uint8_t mouse_mod_from_cgflags(uint32_t cgflags)
 {
     uint8_t flags = 0;

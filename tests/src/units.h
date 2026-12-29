@@ -4,7 +4,13 @@
 // What the tests and the daemon_message fuzzer reach inside the daemon's
 // units. Each file in units/ compiles one production unit, unchanged, and
 // exports the static functions and state listed here under a unit_ prefix.
-#include "../../src/core_prelude.h"
+#include "../../src/applications/application.h"
+#include "../../src/applications/process_manager.h"
+#include "../../src/events/event_loop.h"
+#include "../../src/ipc/message.h"
+#include "../../src/misc/hashtable.h"
+#include "../../src/spaces/view.h"
+#include "../../src/windows/window.h"
 
 #define UNIT_EXPORT(name) __typeof__(name) *const unit_##name = name;
 

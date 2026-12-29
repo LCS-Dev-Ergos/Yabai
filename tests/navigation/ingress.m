@@ -1,6 +1,28 @@
 // Exercise the actual socket admission, token parser, command and schedule.
 // Host services use six deterministic Desktops; no daemon or Dock is touched.
-#include "../../src/core_prelude.h"
+#include <errno.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#include "../../src/displays/display_manager.h"
+#include "../../src/events/event_loop.h"
+#include "../../src/hooks.h"
+#include "../../src/ipc/message.h"
+#include "../../src/misc/clock.h"
+#include "../../src/misc/log.h"
+#include "../../src/misc/macros.h"
+#include "../../src/misc/text.h"
+#include "../../src/misc/timer.h"
+#include "../../src/misc/transport.h"
+#include "../../src/navigation/activation.h"
+#include "../../src/navigation/admission.h"
+#include "../../src/navigation/command.h"
+#include "../../src/navigation/schedule.h"
+#include "../../src/navigation/step.h"
+#include "../../src/navigation/topology.h"
+#include "../../src/spaces/space_manager.h"
+#include "../../src/windows/window.h"
+#include "../../src/windows/window_manager.h"
 #include <assert.h>
 
 static uint64_t now = 10000000000ULL;

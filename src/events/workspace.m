@@ -1,3 +1,6 @@
+void *g_workspace_context;
+uint32_t g_macos_capabilities;
+
 bool workspace_event_handler_begin(void **context)
 {
     NSOperatingSystemVersion version = [[NSProcessInfo processInfo] operatingSystemVersion];

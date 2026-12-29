@@ -1,3 +1,5 @@
+struct process_manager g_process_manager;
+
 static TABLE_HASH_FUNC(hash_psn)
 {
     return ((ProcessSerialNumber *) key)->lowLongOfPSN;

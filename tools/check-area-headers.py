@@ -23,7 +23,9 @@ headers = [
     'misc/transport.h', 'misc/process.h', 'misc/corefoundation.h',
     'misc/files.h', 'misc/config_file.h', 'misc/accessibility.h',
     'misc/geometry.h', 'misc/image_alpha.h', 'misc/notify.h',
-    'misc/service.h',
+    'misc/service.h', 'misc/extern.h', 'misc/log.h', 'misc/ts.h',
+    'misc/memory_pool.h', 'misc/sbuffer.h', 'misc/timer.h', 'misc/hashtable.h',
+    'misc/macros.h', 'misc/macho_dlsym.h', 'core_types.h',
 ]
 environment = os.environ.copy()
 temporary = root / 'build/header-tmp'
@@ -33,7 +35,7 @@ compiler = environment.get('CLANG', '/usr/bin/clang')
 failed = 0
 for header in headers:
     result = subprocess.run(
-        [compiler, '-x', 'objective-c', '-std=c11', '-fsyntax-only',
+        [compiler, '-x', 'objective-c', '-std=c11', '-fsyntax-only', '-Werror=visibility',
          '-include', str(root / 'src' / header), '/dev/null'],
         cwd=root, env=environment, capture_output=True, text=True,
     )

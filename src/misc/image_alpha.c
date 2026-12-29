@@ -1,4 +1,9 @@
 // Makes the translucent pixels of a window capture opaque, four at a time.
+#ifdef __x86_64__
+#include <emmintrin.h>
+#elif __arm64__
+#include <arm_neon.h>
+#endif
 
 struct cgimage_alpha_restore_context
 {

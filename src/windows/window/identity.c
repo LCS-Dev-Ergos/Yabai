@@ -1,6 +1,10 @@
 // AX roles and window classification for management.
 // Runs on the event-loop thread.
 
+int g_layer_normal_window_level;
+int g_layer_below_window_level;
+int g_layer_above_window_level;
+
 CFStringRef window_ax_role(struct window *window)
 {
     const void *role = NULL;

@@ -1,6 +1,8 @@
 // Process assignment, invalidation, display changes and setup.
 // Runs during startup and on the event-loop thread.
 
+struct space_manager g_space_manager;
+
 static TABLE_HASH_FUNC(hash_view)
 {
     return *(uint64_t *) key;

@@ -1,6 +1,7 @@
 // Owns the event queue consumer, shared event flags and handler dispatch. The
 // handlers are in handlers/, compiled as handlers.m, and run on this thread.
 
+struct event_loop g_event_loop;
 volatile bool __pending_window_focus;
 volatile uint32_t __pending_window_focus_id;
 volatile bool __pending_gesture;
