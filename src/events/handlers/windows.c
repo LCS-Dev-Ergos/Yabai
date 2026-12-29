@@ -48,7 +48,7 @@ static EVENT_HANDLER(WINDOW_CREATED)
         event_signal_push(SIGNAL_WINDOW_CREATED, window);
     }
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
+    if (macos_has(MACOS_WINDOW_LIFETIME_EVENTS)) {
         update_window_notifications();
     }
 }
@@ -82,7 +82,7 @@ static EVENT_HANDLER(WINDOW_DESTROYED)
     window_unobserve(window);
     window_destroy(window);
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
+    if (macos_has(MACOS_WINDOW_LIFETIME_EVENTS)) {
         update_window_notifications();
     }
 }

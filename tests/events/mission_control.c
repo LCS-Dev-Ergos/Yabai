@@ -8,6 +8,8 @@
 
 #include <ApplicationServices/ApplicationServices.h>
 
+#include "../../src/events/macos_capabilities.h"
+
 #define EVENT_HANDLER(event_type) void EVENT_HANDLER_##event_type(void *context, int param1)
 #define debug(...) ((void)0)
 
@@ -28,12 +30,11 @@ static struct { float menubar_opacity; } g_window_manager = { 1.0f };
 static struct { uint64_t current_space_id; } g_space_manager;
 static int g_event_loop, g_connection;
 
-static bool goldengate;
+uint32_t g_macos_capabilities;
 static const char *window_owner;
 static int window_layer;
 static int posted[4], post_count, enter_count, exit_count, correct_count, cancel_count;
 
-static bool workspace_is_macos_goldengate(void) { return goldengate; }
 static bool mission_control_is_active(void) { return g_mission_control_mode != MISSION_CONTROL_MODE_INACTIVE; }
 static void space_navigation_snapshot_cancel(void) { ++cancel_count; }
 static bool space_is_fullscreen(uint64_t sid) { return false; }
@@ -82,7 +83,7 @@ static CFArrayRef copy_window_list(CGWindowListOption option, CGWindowID relativ
 
 static void reset(void)
 {
-    goldengate = true;
+    g_macos_capabilities = macos_capabilities_of(27);
     g_mission_control_mode = MISSION_CONTROL_MODE_INACTIVE;
     mission_control_sid = 0;
     window_owner = NULL;
@@ -136,7 +137,7 @@ int main(void)
     // Before macOS 11.3 the notification is only Mission Control's, whose
     // windows belong to Dock.
     reset();
-    goldengate = false;
+    g_macos_capabilities = macos_capabilities_of(11);
     enter();
     assert(mission_control_is_active() && enter_count == 1);
     show("Dock", 18);

@@ -350,9 +350,7 @@ CGRect display_manager_dock_rect(void)
 
 bool display_manager_active_display_is_animating(void)
 {
-    if (workspace_is_macos_bigsur()   ||
-        workspace_is_macos_monterey() ||
-        workspace_is_macos_ventura())
+    if (macos_has(MACOS_DISPLAY_ANIMATION_STATE))
     {
         CFStringRef uuid = display_manager_active_display_uuid();
         assert(uuid);
@@ -368,9 +366,7 @@ bool display_manager_active_display_is_animating(void)
 
 bool display_manager_display_is_animating(uint32_t did)
 {
-    if (workspace_is_macos_bigsur()   ||
-        workspace_is_macos_monterey() ||
-        workspace_is_macos_ventura())
+    if (macos_has(MACOS_DISPLAY_ANIMATION_STATE))
     {
         CFStringRef uuid = display_uuid(did);
         if (!uuid) return false;

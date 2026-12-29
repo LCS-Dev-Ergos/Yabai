@@ -35,10 +35,7 @@ struct memory_pool g_signal_storage;
 struct mouse_state g_mouse_state;
 struct event_loop g_event_loop;
 void *g_workspace_context;
-
-#define SUPPORT_MACOS_VERSION(name, major_version) bool _workspace_is_macos_version_##name;
-    SUPPORTED_MACOS_VERSION_LIST
-#undef SUPPORT_MACOS_VERSION
+uint32_t g_macos_capabilities;
 
 enum mission_control_mode g_mission_control_mode;
 double g_cv_host_clock_frequency;
@@ -242,25 +239,16 @@ int main(int argc, char **argv)
         error("yabai: could not start mouse handler! abort..\n");
     }
 
-    if (workspace_is_macos_monterey() ||
-        workspace_is_macos_ventura() ||
-        workspace_is_macos_sonoma() ||
-        workspace_is_macos_sequoia() ||
-        workspace_is_macos_tahoe() ||
-        workspace_is_macos_goldengate()) {
+    if (macos_has(MACOS_MISSION_CONTROL_AX)) {
         mission_control_observe();
 
-        if (workspace_is_macos_ventura() ||
-            workspace_is_macos_sonoma() ||
-            workspace_is_macos_sequoia() ||
-            workspace_is_macos_tahoe() ||
-            workspace_is_macos_goldengate()) {
+        if (macos_has(MACOS_SPACE_LIFETIME_EVENTS)) {
             SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1327, NULL);
             SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1328, NULL);
         }
 
         // Dock's accessibility notifications no longer report Mission Control.
-        if (workspace_is_macos_goldengate()) {
+        if (macos_has(MACOS_MISSION_CONTROL_WINDOW_MANAGER)) {
             SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1508, NULL);
         }
     } else {
@@ -270,7 +258,7 @@ int main(int argc, char **argv)
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 808, NULL);
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1202, NULL);
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
+    if (macos_has(MACOS_WINDOW_LIFETIME_EVENTS)) {
         SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 804, NULL);
     }
 
@@ -278,7 +266,7 @@ int main(int argc, char **argv)
     space_manager_begin(&g_space_manager);
     window_manager_begin(&g_space_manager, &g_window_manager);
 
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
+    if (macos_has(MACOS_WINDOW_LIFETIME_EVENTS)) {
         update_window_notifications();
     }
 

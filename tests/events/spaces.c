@@ -27,7 +27,7 @@ int main(void)
 
     // Older releases report it through Dock's accessibility notifications.
     reset();
-    goldengate = false;
+    g_macos_capabilities = macos_capabilities_of(26);
     create(42);
     destroy(42);
     assert(post_count == 0);

@@ -6,12 +6,7 @@ static EVENT_HANDLER(DOCK_DID_RESTART)
     space_navigation_snapshot_cancel();
     debug("%s:\n", __FUNCTION__);
 
-    if (workspace_is_macos_monterey() ||
-        workspace_is_macos_ventura() ||
-        workspace_is_macos_sonoma() ||
-        workspace_is_macos_sequoia() ||
-        workspace_is_macos_tahoe() ||
-        workspace_is_macos_goldengate()) {
+    if (macos_has(MACOS_MISSION_CONTROL_AX)) {
         mission_control_unobserve();
         mission_control_observe();
     }

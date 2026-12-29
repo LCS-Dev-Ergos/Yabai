@@ -86,7 +86,9 @@ are checked by the compiler.
 Rules for new modules: each header states the thread it runs on and the state it
 owns; callers in older files go through `hooks.h` instead of adding forward
 declarations; the daemon's private SkyLight and AX declarations live in
-`misc/extern.h` (the payload keeps its own in `osax/payload.m`).
+`misc/extern.h` (the payload keeps its own in `osax/payload.m`); behaviour that
+differs between macOS versions is a row of `events/macos_capabilities.h`, asked
+for with `macos_has()` instead of comparing versions.
 
 `src/manifest.m` includes all production sources as one unit for `yabai_tests`
 and the daemon-message fuzzer; it is not part of the production executable.

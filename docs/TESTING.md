@@ -104,8 +104,9 @@ once its warnings are fixed.
   concurrent producers.
 - `space_event_tests` checks the Space notification handlers, including Mission
   Control detection on macOS 27.
-- `version_flags_tests` checks that the macOS version flags set in one
-  translation unit are read by the others.
+- `macos_capabilities_tests` checks the capabilities of every macOS version
+  (`src/events/macos_capabilities.h`), of an unsupported one, and that the set
+  one translation unit writes is read by the others.
 - `animation_tests` runs window animations with SkyLight, Dock, JankyBorders and
   the display link simulated: no request to Dock or JankyBorders holds the
   animation lock, a replaced animation races with nothing (run under

@@ -14,7 +14,7 @@ headers = [
     'spaces/space.h', 'spaces/view.h', 'spaces/space_manager.h',
     'windows/rule.h', 'windows/window.h', 'windows/window_manager.h',
     'events/event_loop.h', 'events/event_signal.h', 'events/mission_control.h',
-    'events/mouse_handler.h', 'events/workspace.h', 'ipc/message.h',
+    'events/mouse_handler.h', 'events/workspace.h', 'events/macos_capabilities.h', 'ipc/message.h',
     'effects/display.h', 'effects/window_fade.h', 'effects/snapshot.h',
     'navigation/topology.h', 'navigation/admission.h',
     'navigation/schedule.h', 'navigation/step.h',
