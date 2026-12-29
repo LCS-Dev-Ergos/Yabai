@@ -8,7 +8,8 @@
 
 struct window_animation;
 
-// Area: sa.m and sa_opacity.c send bounded requests to the Dock payload.
+// Area: sa_install.m installs the scripting addition, sa_load.m loads it into
+// Dock, and sa_request.c sends bounded requests to the payload there.
 // Threads: startup loads the payload; event-loop commands and animation
 // workers can send requests to its socket.
 // State: g_sa_socket_file, set at startup; requests use local buffers.

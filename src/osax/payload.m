@@ -125,7 +125,7 @@ static void dump_class_info(Class c)
     unsigned int count = 0;
 
     Ivar *ivar_list = class_copyIvarList(c, &count);
-    for (int i = 0; i < count; i++) {
+    for (unsigned int i = 0; i < count; i++) {
         Ivar ivar = ivar_list[i];
         const char *ivar_name = ivar_getName(ivar);
         NSLog(@"%s ivar: %s", name, ivar_name);
@@ -133,7 +133,7 @@ static void dump_class_info(Class c)
     if (ivar_list) free(ivar_list);
 
     objc_property_t *property_list = class_copyPropertyList(c, &count);
-    for (int i = 0; i < count; i++) {
+    for (unsigned int i = 0; i < count; i++) {
         objc_property_t property = property_list[i];
         const char *prop_name = property_getName(property);
         NSLog(@"%s property: %s", name, prop_name);
@@ -141,7 +141,7 @@ static void dump_class_info(Class c)
     if (property_list) free(property_list);
 
     Method *method_list = class_copyMethodList(c, &count);
-    for (int i = 0; i < count; i++) {
+    for (unsigned int i = 0; i < count; i++) {
         Method method = method_list[i];
         const char *method_name = sel_getName(method_getName(method));
         NSLog(@"%s method: %s", name, method_name);
@@ -149,7 +149,7 @@ static void dump_class_info(Class c)
     if (method_list) free(method_list);
 }
 
-static Class dump_class_info_by_name(const char *name)
+__unused static Class dump_class_info_by_name(const char *name)
 {
     Class c = objc_getClass(name);
     if (c != nil) {
@@ -1170,7 +1170,7 @@ static bool payload_connection_admit(int sockfd)
     return yabai_socket_peer_is_trusted_cached(sockfd, getuid(), daemon_requirement, &daemon_trusted_code);
 }
 
-static void *handle_connection(void *unused)
+static void *handle_connection(void *__unused unused)
 {
     for (;;) {
         int sockfd = accept(daemon_sockfd, NULL, 0);

@@ -304,7 +304,7 @@ cleanup:
     return result;
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
     pid_t pid = get_dock_pid();
     if (!pid) {

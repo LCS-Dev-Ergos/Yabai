@@ -13,7 +13,7 @@
 // Callers: step, which prepares the fade before Dock switches and starts or
 // restores it afterwards. The fade asks the step which windows it dims and
 // to which opacity they return, and sends them to Dock as opacity batches
-// (sa_opacity.c).
+// (sa_request.c).
 
 struct space_navigation_effect
 {

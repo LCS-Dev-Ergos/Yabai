@@ -9,7 +9,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 headers = [
-    'sa/sa.h', 'displays/display.h', 'displays/display_manager.h',
+    'sa/sa.h', 'sa/sa_install.h', 'displays/display.h', 'displays/display_manager.h',
     'applications/application.h', 'applications/process_manager.h',
     'spaces/space.h', 'spaces/view.h', 'spaces/space_manager.h',
     'windows/rule.h', 'windows/window.h', 'windows/window_manager.h',
