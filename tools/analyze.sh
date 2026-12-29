@@ -3,8 +3,8 @@
 # Runs the clang static analyzer over the daemon, payload and loader units.
 #
 # The scripting-addition payload and loader run inside or next to Dock.app and
-# must stay free of warnings. The daemon's units are compared with a baseline: a
-# new warning or an increased count fails the run.
+# must stay free of warnings. The daemon's units are compared with a baseline,
+# empty with Apple clang: a new warning or an increased count fails the run.
 #
 # usage: tools/analyze.sh [--update-baseline]
 
@@ -39,16 +39,17 @@ collect_warnings() {
 }
 
 findings=$(collect_warnings "${daemon_sources[@]}")
+print_findings() { [[ -z $findings ]] || printf '%s\n' "$findings"; }
 
 if [[ ${1:-} == --update-baseline ]]; then
-	printf '%s\n' "$findings" >"$baseline"
+	print_findings >"$baseline"
 	echo "updated $baseline"
 	exit $status
 fi
 
 # Each line is "<count> <file>: <message> [<checker>]".
-regressions=$(printf '%s\n' "$findings" | awk '
-    NR == FNR { count = $1; sub(/^[0-9]+ /, ""); allowed[$0] = count; next }
+regressions=$(print_findings | awk '
+    FILENAME != "-" { count = $1; sub(/^[0-9]+ /, ""); allowed[$0] = count; next }
     { count = $1; sub(/^[0-9]+ /, ""); if (count > allowed[$0] + 0) print count " (baseline " allowed[$0] + 0 ") " $0 }
 ' "$baseline" -)
 if [[ -n $regressions ]]; then

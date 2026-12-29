@@ -16,9 +16,13 @@ static NSImage *g_notify_img;
 }
 @end
 
+// Kept for the life of the daemon: the notification center does not retain it.
+static NotifyDelegate *g_notify_delegate;
+
 static bool notify_init(void)
 {
-    [[NSUserNotificationCenter defaultUserNotificationCenter] setDelegate:[NotifyDelegate alloc]];
+    g_notify_delegate = [[NotifyDelegate alloc] init];
+    [[NSUserNotificationCenter defaultUserNotificationCenter] setDelegate:g_notify_delegate];
     g_notify_img = [[[NSWorkspace sharedWorkspace] iconForFile:[[[NSBundle mainBundle] executablePath] stringByResolvingSymlinksInPath]] retain];
     g_notify_init = true;
 

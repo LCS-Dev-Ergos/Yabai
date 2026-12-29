@@ -459,11 +459,12 @@ The script uses Apple clang by default (`CLANG` overrides it). Payload and
 loader warnings fail the check on both arm64 and x86_64. The daemon's units are
 compared on arm64 with `tools/analyzer-baseline.txt`: paths are normalized, and
 a new finding or an increased count fails the check. A finding in a header-only
-helper counts once per unit that includes it. The baseline is an allowance for
-known diagnostics, not proof that they are harmless.
+helper counts once per unit that includes it.
 
-Only run `tools/analyze.sh --update-baseline` after reviewing the diagnostics
-and the resulting diff. Do not refresh the baseline just to pass CI.
+The baseline is empty with Apple clang. Fix a new warning, or state the reason
+in the code when the analyzer is wrong: an ownership annotation on the
+declaration, or an explicit check. Do not add it to the baseline to pass the
+check.
 
 ## Fuzzing
 

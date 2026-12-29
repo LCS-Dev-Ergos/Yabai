@@ -100,7 +100,7 @@ bool application_is_hidden(struct application *application);
 uint32_t application_main_window(struct application *application);
 uint32_t application_focused_window(struct application *application);
 void application_trace_missing_focus(const char *reason, pid_t pid, int value);
-CFArrayRef application_window_list(struct application *application);
+CFArrayRef application_window_list(struct application *application) CF_RETURNS_RETAINED;
 bool application_observe(struct application *application);
 void application_unobserve(struct application *application);
 struct application *application_create(struct process *process);

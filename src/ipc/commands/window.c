@@ -332,6 +332,10 @@ void handle_domain_window(FILE *rsp, struct token domain, char *message)
                 daemon_fail(rsp, "unknown value '%.*s' given to command '%.*s' for domain '%.*s'\n", value.token.length, value.token.text, command.length, command.text, domain.length, domain.text);
             }
         } else if (token_equals(command, COMMAND_WINDOW_RAISE)) {
+            if (!acting_window) {
+                daemon_fail(rsp, "could not locate the window to act on!\n");
+                return;
+            }
             struct selector selector = parse_window_selector(rsp, &message, acting_window, true);
             uint32_t selector_wid = 0;
 
@@ -347,6 +351,10 @@ void handle_domain_window(FILE *rsp, struct token domain, char *message)
                 daemon_fail(rsp, "could not raise window with id '%d' due to an error with the scripting-addition.\n", acting_window->id);
             }
         } else if (token_equals(command, COMMAND_WINDOW_LOWER)) {
+            if (!acting_window) {
+                daemon_fail(rsp, "could not locate the window to act on!\n");
+                return;
+            }
             struct selector selector = parse_window_selector(rsp, &message, acting_window, true);
             uint32_t selector_wid = 0;
 
