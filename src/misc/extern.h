@@ -3,6 +3,7 @@
 #ifndef EXTERN_H
 #define EXTERN_H
 
+#include <ApplicationServices/ApplicationServices.h>
 #include <spawn.h>
 
 // The daemon's own SkyLight connection, opened in main.

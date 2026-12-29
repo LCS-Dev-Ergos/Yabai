@@ -65,6 +65,7 @@ endforeach()
 
 add_executable(yabai
     ${SRC}/yabai_main.m
+    ${SRC}/misc/misc.m
     ${SRC}/navigation/navigation_effects.m
     ${SRC}/sa/sa_unity.m
     ${SRC}/displays/displays.m
@@ -131,6 +132,7 @@ target_include_directories(yabai_unity PRIVATE ${SRC} ${OSAX_OUT})
 target_compile_options(yabai_unity PRIVATE -fno-objc-arc -Wno-undefined-internal)
 set(yabai_unity_prelude "")
 yabai_unity_sources(${SRC}/yabai_main.m yabai_unity yabai_unity_prelude 0)
+yabai_unity_sources(${SRC}/misc/misc.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/navigation/navigation_effects.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/sa/sa_unity.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/displays/displays.m yabai_unity yabai_unity_prelude 0)

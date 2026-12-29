@@ -1,6 +1,11 @@
 #ifndef LOG_H
 #define LOG_H
 
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+
 extern bool g_verbose;
 
 static inline void

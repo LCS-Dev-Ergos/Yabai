@@ -31,7 +31,7 @@ done
 
 # Line numbers shift with every edit, so findings are keyed by normalized
 # source path, message and checker, then counted per key.
-daemon_sources=(src/yabai_main.m src/navigation/navigation_effects.m
+daemon_sources=(src/yabai_main.m src/misc/misc.m src/navigation/navigation_effects.m
     src/sa/sa_unity.m src/displays/displays.m src/applications/applications.m
     src/spaces/layout_unity.m src/events/events.m src/ipc/ipc.m)
 collect_warnings() {
