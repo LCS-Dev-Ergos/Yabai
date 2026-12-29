@@ -103,7 +103,7 @@ TEST_FUNC(command_domain_state_changes,
 
     struct table saved_views = g_space_manager.view;
     struct view query_view = { .sid = 42 };
-    table_init(&g_space_manager.view, 7, hash_view, compare_view);
+    table_init(&g_space_manager.view, 7, unit_hash_view, unit_compare_view);
     table_add(&g_space_manager.view, &query_view.sid, &query_view);
     output = TEST_COMMAND("query", "--spaces", "id", "--space");
     TEST_CHECK(strcmp(output, "{\n\t\"id\":42\n}\n") == 0, true);

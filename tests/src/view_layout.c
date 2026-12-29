@@ -8,7 +8,7 @@ static void test_view_layout_init(struct space_manager *manager, struct view *vi
     memset(view, 0, sizeof(*view));
     memset(root, 0, sizeof(*root));
 
-    table_init(&manager->view, 7, hash_view, compare_view);
+    table_init(&manager->view, 7, unit_hash_view, unit_compare_view);
     view->sid = sid;
     view->root = root;
     view->layout = VIEW_BSP;

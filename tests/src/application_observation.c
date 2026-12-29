@@ -10,23 +10,42 @@ static dispatch_block_t ax_retry_block;
 static uint64_t ax_retry_delay;
 static int ax_retry_dispatches, ax_retry_posts;
 
-static void test_ax_retry_dispatch(uint64_t delay, dispatch_block_t block)
+static bool ax_retry_capturing;
+
+// While a retry test runs, its block is kept for test_ax_retry_fire.
+dispatch_time_t dispatch_time(dispatch_time_t when, int64_t delta)
 {
+    if (ax_retry_capturing) ax_retry_delay = delta;
+    return TEST_SYSTEM(dispatch_time)(when, delta);
+}
+
+void dispatch_after(dispatch_time_t when, dispatch_queue_t queue, dispatch_block_t block)
+{
+    if (!ax_retry_capturing) {
+        TEST_SYSTEM(dispatch_after)(when, queue, block);
+        return;
+    }
+
+    assert(queue == dispatch_get_main_queue());
     assert(!ax_retry_block);
-    ax_retry_delay = delay;
     ax_retry_block = Block_copy(block);
     ++ax_retry_dispatches;
 }
 
-static struct process *test_ax_retry_find(ProcessSerialNumber *psn)
+struct process *process_manager_find_process(struct process_manager *pm, ProcessSerialNumber *psn)
 {
     return ax_retry_process && psn_equals(psn, &ax_retry_process->psn) ? ax_retry_process : NULL;
 }
 
-static void test_ax_retry_post(struct process *process)
+// Counts the retries posted to the daemon's event loop.
+static int test_ax_retry_posts(void)
 {
-    assert(process == ax_retry_process);
-    ++ax_retry_posts;
+    struct event event;
+    while (event_queue_pop(&g_event_loop.queue, &event)) {
+        assert(event.type == APPLICATION_LAUNCHED && event.context == ax_retry_process);
+        ++ax_retry_posts;
+    }
+    return ax_retry_posts;
 }
 
 static void test_ax_retry_fire(void)
@@ -38,7 +57,7 @@ static void test_ax_retry_fire(void)
     Block_release(block);
 }
 
-static AXError test_ax_set_messaging_timeout(AXUIElementRef element, float timeout)
+AXError AXUIElementSetMessagingTimeout(AXUIElementRef element, float timeout)
 {
     assert(element);
     ax_timeout = timeout;
@@ -46,7 +65,7 @@ static AXError test_ax_set_messaging_timeout(AXUIElementRef element, float timeo
     return timeout ? ax_timeout_failure : ax_reset_failure;
 }
 
-static AXError test_ax_observer_create(pid_t pid, AXObserverCallback callback, AXObserverRef *observer)
+AXError AXObserverCreate(pid_t pid, AXObserverCallback callback, AXObserverRef *observer)
 {
     assert(pid == getpid() && callback);
     if (ax_create_failure) return ax_create_failure;
@@ -56,8 +75,8 @@ static AXError test_ax_observer_create(pid_t pid, AXObserverCallback callback, A
     return kAXErrorSuccess;
 }
 
-static AXError test_ax_observer_add_notification(AXObserverRef observer, AXUIElementRef element,
-                                                  CFStringRef notification, void *context)
+AXError AXObserverAddNotification(AXObserverRef observer, AXUIElementRef element,
+                                    CFStringRef notification, void *context)
 {
     assert(observer && element && notification && context);
     assert(ax_timeout == 0.25f);
@@ -65,8 +84,8 @@ static AXError test_ax_observer_add_notification(AXObserverRef observer, AXUIEle
     return call == ax_fail_at || call == ax_fail_at_second ? ax_failure : kAXErrorSuccess;
 }
 
-static AXError test_ax_observer_remove_notification(AXObserverRef observer, AXUIElementRef element,
-                                                     CFStringRef notification)
+AXError AXObserverRemoveNotification(AXObserverRef observer, AXUIElementRef element,
+                                       CFStringRef notification)
 {
     assert(observer && element && notification);
     assert(ax_timeout == 0.25f); // Cleanup may contact the failed app too.
@@ -74,7 +93,7 @@ static AXError test_ax_observer_remove_notification(AXObserverRef observer, AXUI
     return kAXErrorSuccess;
 }
 
-static CFRunLoopSourceRef test_ax_observer_get_run_loop_source(AXObserverRef observer)
+CFRunLoopSourceRef AXObserverGetRunLoopSource(AXObserverRef observer)
 {
     return (CFRunLoopSourceRef) observer;
 }
@@ -173,10 +192,15 @@ TEST_FUNC(application_observation, {
     TEST_CHECK(ax_remove_calls, 5);
     application_destroy(application);
 
-    TEST_CHECK(application_ax_retry_delay_ns(1) == 100000000ULL, true);
-    TEST_CHECK(application_ax_retry_delay_ns(2) == 200000000ULL, true);
-    TEST_CHECK(application_ax_retry_delay_ns(7) == 6400000000ULL, true);
-    TEST_CHECK(application_ax_retry_delay_ns(20) == 6400000000ULL, true);
+    TEST_CHECK(unit_application_ax_retry_delay_ns(1) == 100000000ULL, true);
+    TEST_CHECK(unit_application_ax_retry_delay_ns(2) == 200000000ULL, true);
+    TEST_CHECK(unit_application_ax_retry_delay_ns(7) == 6400000000ULL, true);
+    TEST_CHECK(unit_application_ax_retry_delay_ns(20) == 6400000000ULL, true);
+
+    struct event_loop saved_event_loop = g_event_loop;
+    memset(&g_event_loop, 0, sizeof(g_event_loop));
+    TEST_CHECK(unit_event_loop_init(&g_event_loop), true);
+    ax_retry_capturing = true;
 
     // The scheduled block captures only identity, not the process pointer.
     // An exited process may be freed before it runs.
@@ -185,70 +209,68 @@ TEST_FUNC(application_observation, {
     process->pid = 40;
     ax_retry_process = process;
     ax_retry_dispatches = ax_retry_posts = 0;
-    application_ax_schedule_retry(process);
-    application_ax_schedule_retry(process);
+    unit_application_ax_schedule_retry(process);
+    unit_application_ax_schedule_retry(process);
     TEST_CHECK(ax_retry_dispatches, 1);
     TEST_CHECK(ax_retry_delay == 100000000ULL, true);
     TEST_CHECK(process->ax_retry_pending, true);
     ax_retry_process = NULL;
     free(process);
     test_ax_retry_fire();
-    TEST_CHECK(ax_retry_posts, 0);
+    TEST_CHECK(test_ax_retry_posts(), 0);
 
     // A reused PSN with another PID must not receive the old retry.
     process = calloc(1, sizeof(*process));
     process->psn = (ProcessSerialNumber){.highLongOfPSN = 3, .lowLongOfPSN = 4};
     process->pid = 41;
     ax_retry_process = process;
-    application_ax_schedule_retry(process);
+    unit_application_ax_schedule_retry(process);
     struct process replacement = *process;
     replacement.pid = 42;
     replacement.ax_retry_pending = false;
     replacement.ax_retry_count = 0;
     ax_retry_process = &replacement;
     test_ax_retry_fire();
-    TEST_CHECK(ax_retry_posts, 0);
+    TEST_CHECK(test_ax_retry_posts(), 0);
     TEST_CHECK(replacement.ax_retry_pending, false);
     free(process);
 
     // A process that becomes responsive keeps its identity and retries once
     // per scheduled block; successful observation resets the backoff.
     ax_retry_process = &replacement;
-    application_ax_schedule_retry(&replacement);
+    unit_application_ax_schedule_retry(&replacement);
     TEST_CHECK(ax_retry_delay == 100000000ULL, true);
     replacement.terminated = true;
     test_ax_retry_fire();
-    TEST_CHECK(ax_retry_posts, 0);
+    TEST_CHECK(test_ax_retry_posts(), 0);
     replacement.terminated = false;
     replacement.ax_retry_pending = false;
-    application_ax_schedule_retry(&replacement);
+    unit_application_ax_schedule_retry(&replacement);
     TEST_CHECK(ax_retry_delay == 200000000ULL, true);
     test_ax_retry_fire();
-    TEST_CHECK(ax_retry_posts, 1);
+    TEST_CHECK(test_ax_retry_posts(), 1);
     TEST_CHECK(replacement.ax_retry_pending, false);
     test_ax_reset(-1, kAXErrorSuccess, kAXErrorSuccess);
     application = test_ax_application();
     TEST_CHECK(application_observe(application), true);
-    application_ax_retry_succeeded(&replacement);
+    unit_application_ax_retry_succeeded(&replacement);
     TEST_CHECK(replacement.ax_retry_count, 0);
     application_unobserve(application);
     application_destroy(application);
     ax_retry_process = NULL;
+    ax_retry_capturing = false;
 
     // A window freed while its AX notifications are still queued: the events
     // name the window by id, so their handlers find nothing instead of reading
     // freed memory (caught by ASan in the sanitize preset).
     struct window_manager saved_window_manager = g_window_manager;
-    struct event_loop saved_event_loop = g_event_loop;
     memset(&g_window_manager, 0, sizeof(g_window_manager));
-    memset(&g_event_loop, 0, sizeof(g_event_loop));
-    table_init(&g_window_manager.window, 7, hash_wm, compare_wm);
-    table_init(&g_window_manager.managed_window, 7, hash_wm, compare_wm);
-    TEST_CHECK(event_loop_init(&g_event_loop), true);
+    table_init(&g_window_manager.window, 7, unit_hash_wm, unit_compare_wm);
+    table_init(&g_window_manager.managed_window, 7, unit_hash_wm, unit_compare_wm);
 
     test_ax_reset(-1, kAXErrorSuccess, kAXErrorSuccess);
     application = test_ax_application();
-    TEST_CHECK(test_ax_observer_create(getpid(), application_notification_handler, &application->observer_ref), kAXErrorSuccess);
+    TEST_CHECK(AXObserverCreate(getpid(), unit_application_notification_handler, &application->observer_ref), kAXErrorSuccess);
     application->is_observing = true;
     ax_timeout = 0.25f;
 
@@ -260,10 +282,10 @@ TEST_FUNC(application_observation, {
     void *refcon = (void *)(uintptr_t) window->id; // as window_observe registers it
 
     AXUIElementRef element = AXUIElementCreateApplication(getpid());
-    application_notification_handler(application->observer_ref, element, kAXWindowMiniaturizedNotification, refcon);
+    unit_application_notification_handler(application->observer_ref, element, kAXWindowMiniaturizedNotification, refcon);
     EVENT_HANDLER_SLS_WINDOW_DESTROYED((void *)(intptr_t) 501, 0);
     TEST_CHECK(window_manager_find_window(&g_window_manager, 501) == NULL, true);
-    application_notification_handler(application->observer_ref, element, kAXUIElementDestroyedNotification, refcon);
+    unit_application_notification_handler(application->observer_ref, element, kAXUIElementDestroyedNotification, refcon);
 
     int handled = 0;
     struct event event;

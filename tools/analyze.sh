@@ -3,9 +3,8 @@
 # Runs the clang static analyzer over the daemon, payload and loader units.
 #
 # The scripting-addition payload and loader run inside or next to Dock.app and
-# must stay free of warnings. Compare the test manifest with its historical
-# baseline and the separately compiled daemon with its own baseline. A new
-# warning or an increased count fails the run.
+# must stay free of warnings. The daemon's units are compared with a baseline: a
+# new warning or an increased count fails the run.
 #
 # usage: tools/analyze.sh [--update-baseline]
 
@@ -13,7 +12,6 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 baseline="$root/tools/analyzer-baseline.txt"
-units_baseline="$root/tools/analyzer-units-baseline.txt"
 clang=${CLANG:-/usr/bin/clang}
 flags=(--analyze -std=c11 -fno-objc-arc -F/System/Library/PrivateFrameworks -o /dev/null)
 
@@ -40,31 +38,23 @@ collect_warnings() {
     done | python3 tools/analyzer_warnings.py | sort | uniq -c | sed -E 's/^ +//'
 }
 
-legacy=$(collect_warnings src/manifest.m)
-current=$(collect_warnings "${daemon_sources[@]}")
+findings=$(collect_warnings "${daemon_sources[@]}")
 
 if [[ ${1:-} == --update-baseline ]]; then
-	printf '%s\n' "$legacy" >"$baseline"
-	printf '%s\n' "$current" >"$units_baseline"
-	echo "updated $baseline and $units_baseline"
+	printf '%s\n' "$findings" >"$baseline"
+	echo "updated $baseline"
 	exit $status
 fi
 
 # Each line is "<count> <file>: <message> [<checker>]".
-check_baseline() {
-    local findings=$1 recorded=$2 label=$3 regressions
-    regressions=$(printf '%s\n' "$findings" | awk '
-        NR == FNR { count = $1; sub(/^[0-9]+ /, ""); allowed[$0] = count; next }
-        { count = $1; sub(/^[0-9]+ /, ""); if (count > allowed[$0] + 0) print count " (baseline " allowed[$0] + 0 ") " $0 }
-    ' "$recorded" -)
-    if [[ -n $regressions ]]; then
-        echo "error: new analyzer warnings in $label:" >&2
-        printf '%s\n' "$regressions" >&2
-        status=1
-    fi
-}
-
-check_baseline "$legacy" "$baseline" "the test manifest"
-check_baseline "$current" "$units_baseline" "the daemon units"
+regressions=$(printf '%s\n' "$findings" | awk '
+    NR == FNR { count = $1; sub(/^[0-9]+ /, ""); allowed[$0] = count; next }
+    { count = $1; sub(/^[0-9]+ /, ""); if (count > allowed[$0] + 0) print count " (baseline " allowed[$0] + 0 ") " $0 }
+' "$baseline" -)
+if [[ -n $regressions ]]; then
+	echo "error: new analyzer warnings in the daemon units:" >&2
+	printf '%s\n' "$regressions" >&2
+	status=1
+fi
 
 exit $status

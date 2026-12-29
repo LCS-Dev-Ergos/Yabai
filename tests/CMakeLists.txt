@@ -11,14 +11,34 @@ function(yabai_test name)
     add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
+# The daemon's production units as an object library. A file of the same name in
+# src/units compiles a unit and exports what the tests reach inside it, see
+# src/units.h.
+function(yabai_test_units name)
+    set(sources "")
+    foreach(unit IN LISTS YABAI_DAEMON_UNITS)
+        get_filename_component(file ${unit} NAME)
+        set(exporter ${CMAKE_CURRENT_SOURCE_DIR}/src/units/${file})
+        if(EXISTS ${exporter})
+            set(unit ${exporter})
+        endif()
+        list(APPEND sources ${unit})
+    endforeach()
+    add_library(${name} OBJECT ${sources})
+    yabai_c11(${name})
+    target_compile_definitions(${name} PRIVATE YABAI_ALLOW_UNSIGNED_LOCAL=1)
+    target_compile_options(${name} PRIVATE -fno-objc-arc)
+    target_link_libraries(${name} PRIVATE yabai_warnings yabai_daemon_frameworks)
+endfunction()
+
 if(BUILD_TESTING)
-    # Unit tests of the core. tests.m includes the full manifest with -DTESTS
-    # and stubs the embedded payload and loader.
+    # Unit tests of the daemon, linked with its units.
+    yabai_test_units(yabai_tests_units)
+    target_link_libraries(yabai_tests_units PRIVATE yabai_sanitize)
     add_executable(yabai_tests src/tests.m)
     yabai_c11(yabai_tests)
-    target_compile_definitions(yabai_tests PRIVATE TESTS PROFILE=1 YABAI_ALLOW_UNSIGNED_LOCAL=1)
-    target_compile_options(yabai_tests PRIVATE -fno-objc-arc)
-    target_link_libraries(yabai_tests PRIVATE yabai_warnings_pending yabai_sanitize yabai_daemon_frameworks)
+    target_compile_options(yabai_tests PRIVATE -fno-objc-arc -UNDEBUG)
+    target_link_libraries(yabai_tests PRIVATE yabai_tests_units yabai_warnings_pending yabai_sanitize yabai_daemon_frameworks)
     add_test(NAME yabai_tests COMMAND yabai_tests)
 
     # Exercise the actual navigation implementation with isolated OS dependencies.
@@ -106,8 +126,9 @@ if(YABAI_FUZZ)
     set(fuzz_flags -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined)
 
     add_executable(fuzz_daemon_message fuzz/daemon_message.m)
-    target_compile_definitions(fuzz_daemon_message PRIVATE TESTS YABAI_ALLOW_UNSIGNED_LOCAL=1)
-    target_link_libraries(fuzz_daemon_message PRIVATE yabai_daemon_frameworks)
+    yabai_test_units(fuzz_daemon_units)
+    target_compile_options(fuzz_daemon_units PRIVATE -g -Wno-deprecated-declarations ${fuzz_flags})
+    target_link_libraries(fuzz_daemon_message PRIVATE fuzz_daemon_units yabai_daemon_frameworks)
 
     add_executable(fuzz_payload_message fuzz/payload_message.m)
     target_include_directories(fuzz_payload_message PRIVATE ${SRC}/osax)

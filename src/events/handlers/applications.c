@@ -16,16 +16,6 @@ static void application_launch_diag(const char *phase, pid_t pid, const char *na
 #define APP_LAUNCH_DIAG(phase, value) ((void)0)
 #endif
 
-#ifdef YABAI_TEST_AX_OBSERVATION
-#define AX_RETRY_DISPATCH(delay, block) test_ax_retry_dispatch(delay, block)
-#define AX_RETRY_FIND(psn) test_ax_retry_find(psn)
-#define AX_RETRY_POST(process) test_ax_retry_post(process)
-#else
-#define AX_RETRY_DISPATCH(delay, block) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delay), dispatch_get_main_queue(), block)
-#define AX_RETRY_FIND(psn) process_manager_find_process(&g_process_manager, psn)
-#define AX_RETRY_POST(process) event_loop_post(&g_event_loop, APPLICATION_LAUNCHED, process, 0)
-#endif
-
 static uint64_t application_ax_retry_delay_ns(uint8_t failures)
 {
     // 100 ms on the first failure, then exponential backoff to 6.4 s.
@@ -41,11 +31,11 @@ static void application_ax_schedule_retry(struct process *process)
     uint64_t delay = application_ax_retry_delay_ns(process->ax_retry_count);
     __block ProcessSerialNumber psn = process->psn;
     pid_t pid = process->pid;
-    AX_RETRY_DISPATCH(delay, ^{
-        struct process *_process = AX_RETRY_FIND(&psn);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delay), dispatch_get_main_queue(), ^{
+        struct process *_process = process_manager_find_process(&g_process_manager, &psn);
         if (_process && _process->pid == pid && !__atomic_load_n(&_process->terminated, __ATOMIC_RELAXED)) {
             __atomic_store_n(&_process->ax_retry_pending, false, __ATOMIC_RELEASE);
-            AX_RETRY_POST(_process);
+            event_loop_post(&g_event_loop, APPLICATION_LAUNCHED, _process, 0);
         }
     });
 }
@@ -246,9 +236,6 @@ EVENT_HANDLER(APPLICATION_LAUNCHED)
     APP_LAUNCH_DIAG("end", 0);
 }
 
-#undef AX_RETRY_DISPATCH
-#undef AX_RETRY_FIND
-#undef AX_RETRY_POST
 
 EVENT_HANDLER(APPLICATION_TERMINATED)
 {

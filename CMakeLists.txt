@@ -64,7 +64,8 @@ foreach(name payload loader)
         VERBATIM)
 endforeach()
 
-add_executable(yabai
+# The daemon, one unit per area. The tests link the same units.
+set(YABAI_DAEMON_UNITS
     ${SRC}/yabai_main.m
     ${SRC}/misc/misc.m
     ${SRC}/navigation/navigation_effects.m
@@ -75,9 +76,9 @@ add_executable(yabai
     ${SRC}/windows/windows.m
     ${SRC}/events/events.m
     ${SRC}/events/handlers.m
-    ${SRC}/ipc/ipc.m
-    ${OSAX_OUT}/payload_bin.c
-    ${OSAX_OUT}/loader_bin.c)
+    ${SRC}/ipc/ipc.m)
+
+add_executable(yabai ${YABAI_DAEMON_UNITS} ${OSAX_OUT}/payload_bin.c ${OSAX_OUT}/loader_bin.c)
 yabai_c11(yabai)
 set_target_properties(yabai PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
@@ -132,16 +133,8 @@ yabai_c11(yabai_unity)
 target_include_directories(yabai_unity PRIVATE ${SRC} ${OSAX_OUT})
 target_compile_options(yabai_unity PRIVATE -fno-objc-arc)
 set(yabai_unity_prelude "")
-yabai_unity_sources(${SRC}/yabai_main.m yabai_unity yabai_unity_prelude 0)
-yabai_unity_sources(${SRC}/misc/misc.m yabai_unity yabai_unity_prelude 0)
-yabai_unity_sources(${SRC}/navigation/navigation_effects.m yabai_unity yabai_unity_prelude 0)
-yabai_unity_sources(${SRC}/sa/sa_unity.m yabai_unity yabai_unity_prelude 0)
-yabai_unity_sources(${SRC}/displays/displays.m yabai_unity yabai_unity_prelude 0)
-yabai_unity_sources(${SRC}/applications/applications.m yabai_unity yabai_unity_prelude 0)
-yabai_unity_sources(${SRC}/spaces/spaces.m yabai_unity yabai_unity_prelude 0)
-yabai_unity_sources(${SRC}/windows/windows.m yabai_unity yabai_unity_prelude 0)
-yabai_unity_sources(${SRC}/events/events.m yabai_unity yabai_unity_prelude 0)
-yabai_unity_sources(${SRC}/events/handlers.m yabai_unity yabai_unity_prelude 0)
-yabai_unity_sources(${SRC}/ipc/ipc.m yabai_unity yabai_unity_prelude 0)
+foreach(unit IN LISTS YABAI_DAEMON_UNITS)
+    yabai_unity_sources(${unit} yabai_unity yabai_unity_prelude 0)
+endforeach()
 yabai_unity_sources(${SRC}/osax/payload.m yabai_unity yabai_unity_prelude 0)
 set_property(SOURCE ${SRC}/osax/x64_payload.m APPEND PROPERTY COMPILE_OPTIONS -arch x86_64)

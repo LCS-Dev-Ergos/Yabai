@@ -47,7 +47,7 @@ TEST_FUNC(query_label_escape,
 
     struct table saved_views = g_space_manager.view;
     struct view query_view = { .sid = 42 };
-    table_init(&g_space_manager.view, 7, hash_view, compare_view);
+    table_init(&g_space_manager.view, 7, unit_hash_view, unit_compare_view);
     table_add(&g_space_manager.view, &query_view.sid, &query_view);
 
     free(TEST_LABEL_RUN("space", "--label", "spa\"ce"));

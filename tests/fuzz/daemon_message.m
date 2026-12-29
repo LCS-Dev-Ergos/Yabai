@@ -7,12 +7,7 @@
 // that name a display or Space, which WindowServer resolves.
 //
 
-unsigned char __src_osax_payload[1];
-unsigned int __src_osax_payload_len;
-unsigned char __src_osax_loader[1];
-unsigned int __src_osax_loader_len;
-
-#include "../../src/manifest.m"
+#include "../src/units.h"
 
 #include <fcntl.h>
 
@@ -25,7 +20,7 @@ static bool fuzz_handler_input(char *message)
     if (!token_equals(domain, DOMAIN_RULE) && !token_equals(domain, DOMAIN_SIGNAL)) return false;
 
     for (struct token token = get_token(&message); token.length > 0; token = get_token(&message)) {
-        if (token_prefix(token, ARGUMENT_RULE_KEY_DISPLAY) || token_prefix(token, ARGUMENT_RULE_KEY_SPACE)) return false;
+        if (unit_token_prefix(token, ARGUMENT_RULE_KEY_DISPLAY) || unit_token_prefix(token, ARGUMENT_RULE_KEY_SPACE)) return false;
     }
 
     return true;
@@ -72,7 +67,7 @@ int LLVMFuzzerInitialize(int *argc, char ***argv)
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     // The accept thread peeks at most 128 bytes of a request.
-    space_navigation_request_direction((const char *) data, (int) (size < 128 ? size : 128));
+    unit_space_navigation_request_direction((const char *) data, (int) (size < 128 ? size : 128));
 
     int fds[2];
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, fds) == -1) abort();
@@ -86,7 +81,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     shutdown(fds[0], SHUT_WR);
 
     const char *failure = NULL;
-    char *message = daemon_message_read(fds[1], DAEMON_MESSAGE_TIMEOUT_MS, &failure);
+    char *message = unit_daemon_message_read(fds[1], unit_daemon_message_timeout_ms, &failure);
     if (message) {
         // The handlers write into the request, so they get a copy.
         int length = 0;

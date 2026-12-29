@@ -1,12 +1,5 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-parameter"
-#ifdef YABAI_TEST_AX_OBSERVATION
-#define AXUIElementSetMessagingTimeout test_ax_set_messaging_timeout
-#define AXObserverCreate test_ax_observer_create
-#define AXObserverAddNotification test_ax_observer_add_notification
-#define AXObserverRemoveNotification test_ax_observer_remove_notification
-#define AXObserverGetRunLoopSource test_ax_observer_get_run_loop_source
-#endif
 #ifdef YABAI_CAPTURE_DIAGNOSTICS
 #include <os/signpost.h>
 static void application_ax_diag(const char *phase, pid_t pid, int notification,
@@ -202,10 +195,3 @@ void application_destroy(struct application *application)
     CFRelease(application->ref);
     free(application);
 }
-#ifdef YABAI_TEST_AX_OBSERVATION
-#undef AXUIElementSetMessagingTimeout
-#undef AXObserverCreate
-#undef AXObserverAddNotification
-#undef AXObserverRemoveNotification
-#undef AXObserverGetRunLoopSource
-#endif
