@@ -133,6 +133,7 @@ typedef TEST_SIG(function);
 #include "daemon_message_io.c"
 #include "client_reply.c"
 #include "event_loop_wakeups.c"
+#include "display_changes.c"
 #include "sa_request.c"
 #include "sa_handshake.c"
 #include "sa_install.c"
@@ -151,6 +152,7 @@ typedef TEST_SIG(function);
     TEST_ENTRY(daemon_message_queue_full)                      \
     TEST_ENTRY(client_request_and_reply)                       \
     TEST_ENTRY(event_loop_wakeups)                             \
+    TEST_ENTRY(display_changes)                                \
     TEST_ENTRY(signal_socket_lifetime)                         \
     TEST_ENTRY(signal_storage_bound)                           \
     TEST_ENTRY(sa_request_bounds)                              \

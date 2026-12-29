@@ -290,7 +290,11 @@ int service_stop(void)
         //
 
         const char *const args[] = { _PATH_LAUNCHCTL, "kill", "SIGTERM", service_target, NULL };
-        return safe_exec((char *const*)args, false);
+        if (safe_exec((char *const*)args, true) != 0) {
+            error("yabai: service '%s' is not running! abort..\n", _NAME_YABAI_PLIST);
+        }
+
+        return 0;
     } else {
 
         //
