@@ -20,7 +20,7 @@
 
 #define MAJOR  8
 #define MINOR  0
-#define PATCH 5
+#define PATCH 6
 
 static char g_socket_file[MAXLEN];
 static char g_config_file[4096];

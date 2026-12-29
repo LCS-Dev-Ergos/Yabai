@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [8.0.6] - 2026-12-29
 ### Added
 - A signpost, category `focus`, says why yabai found no focused window. See [the testing guide](docs/Testing.md#signposts)
 
@@ -15,6 +17,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - yabai no longer frees what it knows about an application that quits while a change to that application is still being notified
 - Window animations: a JankyBorders that stops responding no longer blocks yabai. Each message to it is given up after 100 ms, and none is sent while other animations wait
 - Warping a window, by command or by dropping it with the mouse, no longer animates some windows twice, which could crash yabai
+
+### Verification and limits
+- Debug, ASan/UBSan, TSan/UBSan and Release run every test, and the analyzer reports nothing, now with an empty baseline
+- Checked live on macOS 27.4 beta, signed build, with the scripting addition loaded: about 150 quick layout operations and 300 warps, minimize, restore, close and abrupt exits; 60 applications killed while they started; two displays, with tiling, moves, Desktop changes and one display mirrored and back; 15 openings of Mission Control and App Exposé; every `--*-service` option. The daemon did not restart on its own
+- ThreadSanitizer, which had reported the animation defect in the installed daemon, reported nothing after the fix
+- An external display unplugged and plugged in again sent each signal once and kept its windows, checked with 8.0.5
+- Not checked live: `space --focus` with SIP enabled, and `focus_follows_mouse autofocus` over a window with a sheet. The payload is byte-identical to 8.0.5, so installing this release does not restart Dock
 
 ## [8.0.5] - 2026-12-29
 ### Changed
@@ -1031,7 +1040,8 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 ### Added
 - First official release
 
-[Unreleased]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.5...HEAD
+[Unreleased]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.6...HEAD
+[8.0.6]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.5...v8.0.6
 [8.0.5]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.4...v8.0.5
 [8.0.4]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.3...v8.0.4
 [8.0.3]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.2...v8.0.3
