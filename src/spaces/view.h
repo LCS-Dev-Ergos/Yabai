@@ -229,15 +229,22 @@ struct view
 
 struct area area_from_cgrect(CGRect rect);
 CGPoint area_max_point(struct area area);
-static inline enum window_node_split window_node_get_split(struct view *view, struct window_node *node);
-static inline float window_node_get_ratio(struct window_node *node);
-static inline int window_node_get_gap(struct view *view);
-static void area_make_pair(enum window_node_split split, int gap, float ratio, struct area *parent_area, struct area *left_area, struct area *right_area);
-static inline bool window_node_is_intermediate(struct window_node *node);
-static inline bool window_node_is_leaf(struct window_node *node);
-static inline bool window_node_is_left_child(struct window_node *node);
-static void window_node_equalize(struct window_node *node, uint32_t axis_flag);
-static struct balance_node window_node_balance(struct window_node *node, uint32_t axis_flag);
+void area_make_pair(enum window_node_split split, int gap, float ratio, struct area *parent_area, struct area *left_area, struct area *right_area);
+void area_make_pair_for_node(struct view *view, struct window_node *node);
+enum window_node_child window_node_get_child(struct window_node *node);
+enum window_node_split window_node_get_split(struct view *view, struct window_node *node);
+float window_node_get_ratio(struct window_node *node);
+int window_node_get_gap(struct view *view);
+bool window_node_is_occupied(struct window_node *node);
+bool window_node_is_intermediate(struct window_node *node);
+bool window_node_is_leaf(struct window_node *node);
+bool window_node_is_left_child(struct window_node *node);
+bool window_node_is_right_child(struct window_node *node);
+void window_node_equalize(struct window_node *node, uint32_t axis_flag);
+struct balance_node window_node_balance(struct window_node *node, uint32_t axis_flag);
+void window_node_split(struct view *view, struct window_node *node, struct window *window);
+void window_node_destroy(struct window_node *node);
+void window_node_clear_zoom(struct window_node *node);
 void window_node_rotate(struct window_node *node, int degrees);
 struct window_node *window_node_mirror(struct window_node *node, enum window_node_split axis);
 struct window_node *window_node_fence(struct window_node *node, int dir);
@@ -260,6 +267,7 @@ void window_node_capture_windows(struct window_node *node, struct window_capture
 
 struct window_node *view_find_window_node_in_direction(struct view *view, struct window_node *source, int direction);
 struct window_node *view_find_window_node(struct view *view, uint32_t window_id);
+struct window_node *view_find_min_depth_leaf_node(struct window_node *node);
 bool view_stack_window_node(struct window_node *node, struct window *window);
 struct window_node *view_add_window_node_with_insertion_point(struct view *view, struct window *window, uint32_t insertion_point);
 struct window_node *view_add_window_node(struct view *view, struct window *window);

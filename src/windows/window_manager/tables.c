@@ -269,7 +269,7 @@ struct window **window_manager_add_application_windows(struct space_manager *sm,
     return list;
 }
 
-static uint32_t *window_manager_existing_application_window_list(struct application *application, int *window_count)
+uint32_t *window_manager_existing_application_window_list(struct application *application, int *window_count)
 {
     int display_count;
     uint32_t *display_list = display_manager_active_display_list(&display_count);

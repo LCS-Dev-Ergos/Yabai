@@ -1,6 +1,16 @@
 // Process assignment, invalidation, display changes and setup.
 // Runs during startup and on the event-loop thread.
 
+static TABLE_HASH_FUNC(hash_view)
+{
+    return *(uint64_t *) key;
+}
+
+static TABLE_COMPARE_FUNC(compare_view)
+{
+    return *(uint64_t *) key_a == *(uint64_t *) key_b;
+}
+
 void space_manager_assign_process_to_space(pid_t pid, uint64_t sid)
 {
     SLSProcessAssignToSpace(g_connection, pid, sid);

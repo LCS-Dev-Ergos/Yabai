@@ -11,12 +11,12 @@ CGPoint area_max_point(struct area area)
     return (CGPoint) { area.x + area.w - 1, area.y + area.h - 1 };
 }
 
-static inline enum window_node_child window_node_get_child(struct window_node *node)
+enum window_node_child window_node_get_child(struct window_node *node)
 {
     return node->child != CHILD_NONE ? node->child : g_space_manager.window_placement;
 }
 
-static inline enum window_node_split window_node_get_split(struct view *view, struct window_node *node)
+enum window_node_split window_node_get_split(struct view *view, struct window_node *node)
 {
     if (node->split != SPLIT_NONE) return node->split;
 
@@ -31,17 +31,17 @@ static inline enum window_node_split window_node_get_split(struct view *view, st
     return node->area.w >= node->area.h ? SPLIT_Y : SPLIT_X;
 }
 
-static inline float window_node_get_ratio(struct window_node *node)
+float window_node_get_ratio(struct window_node *node)
 {
     return in_range_ii(node->ratio, 0.1f, 0.9f) ? node->ratio : g_space_manager.split_ratio;
 }
 
-static inline int window_node_get_gap(struct view *view)
+int window_node_get_gap(struct view *view)
 {
     return view_check_flag(view, VIEW_ENABLE_GAP) ? view->window_gap : 0;
 }
 
-static void area_make_pair(enum window_node_split split, int gap, float ratio, struct area *parent_area, struct area *left_area, struct area *right_area)
+void area_make_pair(enum window_node_split split, int gap, float ratio, struct area *parent_area, struct area *left_area, struct area *right_area)
 {
     if (split == SPLIT_Y) {
         *left_area  = *parent_area;
@@ -66,7 +66,7 @@ static void area_make_pair(enum window_node_split split, int gap, float ratio, s
     }
 }
 
-static void area_make_pair_for_node(struct view *view, struct window_node *node)
+void area_make_pair_for_node(struct view *view, struct window_node *node)
 {
     enum window_node_split split = window_node_get_split(view, node);
     float ratio = window_node_get_ratio(node);

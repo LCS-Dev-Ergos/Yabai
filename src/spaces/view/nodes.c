@@ -1,32 +1,32 @@
 // BSP node updates, traversal, balancing and transformations.
 // Runs on the event-loop thread.
 
-static inline bool window_node_is_occupied(struct window_node *node)
+bool window_node_is_occupied(struct window_node *node)
 {
     return node->window_count != 0;
 }
 
-static inline bool window_node_is_intermediate(struct window_node *node)
+bool window_node_is_intermediate(struct window_node *node)
 {
     return node->parent != NULL;
 }
 
-static inline bool window_node_is_leaf(struct window_node *node)
+bool window_node_is_leaf(struct window_node *node)
 {
     return node->left == NULL && node->right == NULL;
 }
 
-static inline bool window_node_is_left_child(struct window_node *node)
+bool window_node_is_left_child(struct window_node *node)
 {
     return node->parent && node->parent->left == node;
 }
 
-static inline bool window_node_is_right_child(struct window_node *node)
+bool window_node_is_right_child(struct window_node *node)
 {
     return node->parent && node->parent->right == node;
 }
 
-static void window_node_equalize(struct window_node *node, uint32_t axis_flag)
+void window_node_equalize(struct window_node *node, uint32_t axis_flag)
 {
     if (node->left)  window_node_equalize(node->left, axis_flag);
     if (node->right) window_node_equalize(node->right, axis_flag);
@@ -45,7 +45,7 @@ static inline struct balance_node balance_node_add(struct balance_node a, struct
     return (struct balance_node) { a.y_count + b.y_count, a.x_count + b.x_count, };
 }
 
-static struct balance_node window_node_balance(struct window_node *node, uint32_t axis_flag)
+struct balance_node window_node_balance(struct window_node *node, uint32_t axis_flag)
 {
     if (window_node_is_leaf(node)) {
         return (struct balance_node) {
@@ -80,7 +80,7 @@ static struct balance_node window_node_balance(struct window_node *node, uint32_
     return total_leafs;
 }
 
-static void window_node_split(struct view *view, struct window_node *node, struct window *window)
+void window_node_split(struct view *view, struct window_node *node, struct window *window)
 {
     // A view's tree has no state between a leaf and a split node to fall back to.
     struct window_node *left = calloc(1, sizeof(struct window_node));
@@ -137,7 +137,7 @@ void window_node_update(struct view *view, struct window_node *node)
     }
 }
 
-static void window_node_destroy(struct window_node *node)
+void window_node_destroy(struct window_node *node)
 {
     if (node->left)  window_node_destroy(node->left);
     if (node->right) window_node_destroy(node->right);
@@ -150,7 +150,7 @@ static void window_node_destroy(struct window_node *node)
     free(node);
 }
 
-static void window_node_clear_zoom(struct window_node *node)
+void window_node_clear_zoom(struct window_node *node)
 {
     node->zoom = NULL;
 
@@ -329,7 +329,7 @@ struct window_node *window_node_fence(struct window_node *node, int dir)
     return NULL;
 }
 
-static struct window_node *view_find_min_depth_leaf_node(struct window_node *node)
+struct window_node *view_find_min_depth_leaf_node(struct window_node *node)
 {
     int capacity = 256;
     int count = 1;
