@@ -3,15 +3,9 @@
 
 set(YABAI_PRIVATE_FRAMEWORKS /System/Library/PrivateFrameworks)
 
-# -Wall -Wextra everywhere. YABAI_WARNINGS_AS_ERRORS turns them into errors on
-# the targets that link yabai_warnings; a target that still has warnings links
-# yabai_warnings_pending until its area fixes them, and keeps reporting them.
-add_library(yabai_warnings_pending INTERFACE)
-target_compile_options(yabai_warnings_pending INTERFACE -Wall -Wextra)
-
+# -Wall -Wextra on every target. YABAI_WARNINGS_AS_ERRORS turns them into errors.
 add_library(yabai_warnings INTERFACE)
-target_link_libraries(yabai_warnings INTERFACE yabai_warnings_pending)
-target_compile_options(yabai_warnings INTERFACE $<$<BOOL:${YABAI_WARNINGS_AS_ERRORS}>:-Werror>)
+target_compile_options(yabai_warnings INTERFACE -Wall -Wextra $<$<BOOL:${YABAI_WARNINGS_AS_ERRORS}>:-Werror>)
 
 # Sanitizers of YABAI_SANITIZE, for the daemon, the client and the tests. The
 # payload and loader run inside or next to Dock and are never instrumented.

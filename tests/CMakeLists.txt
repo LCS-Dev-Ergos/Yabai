@@ -1,13 +1,18 @@
 # Unit tests, registered with CTest, and the libFuzzer targets. Executables land
 # in <build>/tests, the fuzz targets in <build>/fuzz. See docs/TESTING.md.
 
+# A replacement takes the parameters of what it stands for, used or not. Linked
+# after yabai_warnings, whose -Wextra would turn the warning back on.
+add_library(yabai_replacements INTERFACE)
+target_compile_options(yabai_replacements INTERFACE -Wno-unused-parameter)
+
 # A test executable built from SOURCES with assertions kept in every build
 # type, registered under its own name.
 function(yabai_test name)
     add_executable(${name} ${ARGN})
     yabai_c11(${name})
     target_compile_options(${name} PRIVATE -UNDEBUG)
-    target_link_libraries(${name} PRIVATE yabai_warnings_pending yabai_sanitize)
+    target_link_libraries(${name} PRIVATE yabai_warnings yabai_replacements yabai_sanitize)
     add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
@@ -38,7 +43,7 @@ if(BUILD_TESTING)
     add_executable(yabai_tests src/tests.m)
     yabai_c11(yabai_tests)
     target_compile_options(yabai_tests PRIVATE -fno-objc-arc -UNDEBUG)
-    target_link_libraries(yabai_tests PRIVATE yabai_tests_units yabai_warnings_pending yabai_sanitize yabai_daemon_frameworks)
+    target_link_libraries(yabai_tests PRIVATE yabai_tests_units yabai_warnings yabai_replacements yabai_sanitize yabai_daemon_frameworks)
     add_test(NAME yabai_tests COMMAND yabai_tests)
 
     # Exercise the actual navigation implementation with isolated OS dependencies.
@@ -141,7 +146,7 @@ if(YABAI_FUZZ)
         set_target_properties(fuzz_${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/fuzz)
         target_compile_options(fuzz_${target} PRIVATE -fno-objc-arc -g -Wno-deprecated-declarations ${fuzz_flags})
         target_link_options(fuzz_${target} PRIVATE ${fuzz_flags})
-        target_link_libraries(fuzz_${target} PRIVATE yabai_warnings_pending)
+        target_link_libraries(fuzz_${target} PRIVATE yabai_warnings yabai_replacements)
 
         set(corpus ${CMAKE_BINARY_DIR}/fuzz/corpus/${target})
         file(MAKE_DIRECTORY ${corpus})

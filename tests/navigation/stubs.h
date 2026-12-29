@@ -8,11 +8,6 @@ static bool window_check_flag(struct window *w, unsigned flag)
     return w->flags & flag;
 }
 
-static uint64_t space_manager_active_space(void)
-{
-    return active_space;
-}
-
 // Spaces 1 and 2 belong to display 1, 3 and 4 to display 2.
 uint32_t space_navigation_space_display(uint64_t sid)
 {

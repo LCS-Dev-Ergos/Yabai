@@ -23,12 +23,10 @@ tools are defined in `tools/CMakeLists.txt` and land in `build/<preset>/tools`.
 policy lives in `cmake/YabaiTargets.cmake` as INTERFACE targets that each
 target links: warnings, sanitizers and framework lists.
 
-Every target compiles with `-Wall -Wextra`. `YABAI_WARNINGS_AS_ERRORS`, on in
-every preset and in CI, makes them errors on the targets that link
-`yabai_warnings`: `yabai`, `yabai-msg` and the tools. The payload, the loader,
-the tests and the fuzz targets link `yabai_warnings_pending` instead: their
-warnings are reported but not yet errors. A target moves to `yabai_warnings`
-once its warnings are fixed.
+Every target links `yabai_warnings`, which compiles it with `-Wall -Wextra`.
+`YABAI_WARNINGS_AS_ERRORS`, on in every preset and in CI, makes the warnings
+errors. The tests leave out `-Wunused-parameter`: a replacement takes the
+parameters of the function it stands for, used or not.
 
 ## CTest and Sanitizers
 

@@ -19,7 +19,7 @@ set(YABAI_SANITIZE "" CACHE STRING "Sanitizers for the yabai binary: empty, addr
 set(YABAI_CODESIGN_IDENTITY "" CACHE STRING "Code signing identity applied to the yabai binary after linking")
 option(YABAI_ALLOW_UNSIGNED_LOCAL "Allow same-UID unsigned socket clients in an explicit local development build" OFF)
 option(YABAI_LINK_COMPILE_COMMANDS "Point compile_commands.json in the source tree at this build directory" ON)
-option(YABAI_WARNINGS_AS_ERRORS "Treat warnings as errors on the targets that are free of them" OFF)
+option(YABAI_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 option(YABAI_BUILD_TOOLS "Build the scripting-addition tools and their test" ON)
 option(YABAI_FUZZ "Build the libFuzzer targets and run them as tests" OFF)
 set(YABAI_FUZZ_SECONDS 30 CACHE STRING "Seconds each fuzz target runs as a test")
