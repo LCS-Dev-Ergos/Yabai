@@ -25,5 +25,6 @@ void mission_control_unobserve(void);
 bool mission_control_is_active(void);
 
 extern enum mission_control_mode g_mission_control_mode;
+extern uint64_t mission_control_sid; // Event loop only, see handlers/spaces.c.
 
 #endif

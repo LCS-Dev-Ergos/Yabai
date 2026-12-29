@@ -10,11 +10,7 @@
 // before it, so a blocked event loop finds one move waiting, not every one the
 // pointer made meanwhile.
 
-// Far more events than wait while the event loop keeps up; growing past it is
-// logged.
-#define EVENT_QUEUE_CAPACITY 4096
-
-static bool event_queue_init(struct event_queue *queue, uint32_t capacity)
+bool event_queue_init(struct event_queue *queue, uint32_t capacity)
 {
     *queue = (struct event_queue) { .capacity = capacity };
     queue->events = malloc(capacity * sizeof(struct event));
@@ -55,8 +51,8 @@ static bool event_queue_grow(struct event_queue *queue)
 // Any thread. With `merge`, an event of the same type as the last one queued
 // takes its place and hands it back in `replaced`, for the caller to release.
 // On EVENT_QUEUE_GREW, `capacity` is the new size of the ring.
-static enum event_queue_result event_queue_push(struct event_queue *queue, struct event event, bool merge,
-                                                struct event *replaced, uint32_t *capacity)
+enum event_queue_result event_queue_push(struct event_queue *queue, struct event event, bool merge,
+                                         struct event *replaced, uint32_t *capacity)
 {
     enum event_queue_result result = EVENT_QUEUE_ADDED;
 
@@ -91,7 +87,7 @@ out:
 }
 
 // Event loop. False when no event waits.
-static bool event_queue_pop(struct event_queue *queue, struct event *event)
+bool event_queue_pop(struct event_queue *queue, struct event *event)
 {
     pthread_mutex_lock(&queue->lock);
 

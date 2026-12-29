@@ -1,7 +1,7 @@
 // Mission Control entry, mode changes and exit.
 // Runs on the event-loop thread.
 
-static EVENT_HANDLER(MISSION_CONTROL_SHOW_ALL_WINDOWS)
+EVENT_HANDLER(MISSION_CONTROL_SHOW_ALL_WINDOWS)
 {
     space_navigation_snapshot_cancel();
     debug("%s:\n", __FUNCTION__);
@@ -9,7 +9,7 @@ static EVENT_HANDLER(MISSION_CONTROL_SHOW_ALL_WINDOWS)
     event_signal_push(SIGNAL_MISSION_CONTROL_ENTER, (void*)(uintptr_t)g_mission_control_mode);
 }
 
-static EVENT_HANDLER(MISSION_CONTROL_SHOW_FRONT_WINDOWS)
+EVENT_HANDLER(MISSION_CONTROL_SHOW_FRONT_WINDOWS)
 {
     space_navigation_snapshot_cancel();
     debug("%s:\n", __FUNCTION__);
@@ -17,7 +17,7 @@ static EVENT_HANDLER(MISSION_CONTROL_SHOW_FRONT_WINDOWS)
     event_signal_push(SIGNAL_MISSION_CONTROL_ENTER, (void*)(uintptr_t)g_mission_control_mode);
 }
 
-static EVENT_HANDLER(MISSION_CONTROL_SHOW_DESKTOP)
+EVENT_HANDLER(MISSION_CONTROL_SHOW_DESKTOP)
 {
     space_navigation_snapshot_cancel();
     debug("%s:\n", __FUNCTION__);
@@ -58,7 +58,7 @@ static bool mission_control_window_is_visible(void)
     return found;
 }
 
-static EVENT_HANDLER(MISSION_CONTROL_ENTER)
+EVENT_HANDLER(MISSION_CONTROL_ENTER)
 {
     // The notification behind this event on macOS 27 also reports Space changes
     // and the end of Mission Control. Where Mission Control has a Space of its
@@ -77,7 +77,7 @@ static EVENT_HANDLER(MISSION_CONTROL_ENTER)
     event_signal_push(SIGNAL_MISSION_CONTROL_ENTER, (void*)(uintptr_t)g_mission_control_mode);
 }
 
-static EVENT_HANDLER(MISSION_CONTROL_CHECK_FOR_EXIT)
+EVENT_HANDLER(MISSION_CONTROL_CHECK_FOR_EXIT)
 {
     if (!mission_control_is_active()) return;
 
@@ -92,7 +92,7 @@ static EVENT_HANDLER(MISSION_CONTROL_CHECK_FOR_EXIT)
     }
 }
 
-static EVENT_HANDLER(MISSION_CONTROL_EXIT)
+EVENT_HANDLER(MISSION_CONTROL_EXIT)
 {
     debug("%s:\n", __FUNCTION__);
 

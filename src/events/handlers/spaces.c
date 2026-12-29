@@ -18,9 +18,9 @@ static void space_changed_diag(const char *phase, uint64_t sid)
 #endif
 
 // The Space Dock shows Mission Control in on macOS 27, 0 while it is closed.
-static uint64_t mission_control_sid;
+uint64_t mission_control_sid;
 
-static EVENT_HANDLER(SLS_SPACE_CREATED)
+EVENT_HANDLER(SLS_SPACE_CREATED)
 {
     uint64_t sid = (uint64_t)(intptr_t) context;
     // The crossfade's or veil's own Space, see effects/snapshot.m.
@@ -48,7 +48,7 @@ static EVENT_HANDLER(SLS_SPACE_CREATED)
     }
 }
 
-static EVENT_HANDLER(SLS_SPACE_DESTROYED)
+EVENT_HANDLER(SLS_SPACE_DESTROYED)
 {
     uint64_t sid = (uint64_t)(intptr_t) context;
     if (sid && sid == mission_control_sid) {
@@ -69,7 +69,7 @@ static EVENT_HANDLER(SLS_SPACE_DESTROYED)
     }
 }
 
-static EVENT_HANDLER(SPACE_CHANGED)
+EVENT_HANDLER(SPACE_CHANGED)
 {
     SPACE_DIAG("space_changed_begin");
     __atomic_store_n(&__pending_synthesized_gesture, false, __ATOMIC_RELEASE);

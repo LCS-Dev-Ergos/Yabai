@@ -3,7 +3,7 @@ void window_focus_note(uint32_t window_id)
     __atomic_store_n(&__pending_window_focus_id, window_id, __ATOMIC_RELEASE);
 }
 
-static void window_focus_consume(uint32_t window_id)
+void window_focus_consume(uint32_t window_id)
 {
     // Handling an older notification must not erase a newer observation.
     __atomic_compare_exchange_n(&__pending_window_focus_id, &window_id, 0,
@@ -24,7 +24,7 @@ static uint32_t window_focus_observed_id(struct application *application)
     return application_focused_window(application);
 }
 
-static void window_manager_handle_front_focus(struct application *application)
+void window_manager_handle_front_focus(struct application *application)
 {
     // Activation signals were already delivered. A stale event must not
     // query or apply the focus of an application that is now in the background.

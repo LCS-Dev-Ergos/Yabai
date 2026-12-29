@@ -17,11 +17,11 @@ void window_focus_note(uint32_t window_id);
 
 // events/handlers/applications.c, APPLICATION_FRONT_SWITCHED: the front
 // application's focus, from the observed window when it is still valid.
-static void window_manager_handle_front_focus(struct application *application);
+void window_manager_handle_front_focus(struct application *application);
 
 // events/handlers/windows.c, WINDOW_FOCUSED: clears the observation it reports
 // and releases queued navigation waiting for the window its last step activated.
-static void window_focus_consume(uint32_t window_id);
+void window_focus_consume(uint32_t window_id);
 void space_navigation_schedule_focused(uint32_t window_id);
 
 // events/handlers/spaces.c, SLS_SPACE_CREATED: the crossfade's and veil's auxiliary
@@ -48,7 +48,7 @@ void space_navigation_schedule_timer(void);
 void space_navigation_step_captured(int token);
 
 // event_loop.c, event_loop_run after each event: signposts slow events.
-static void event_loop_trace(enum event_type type, uint64_t started);
+void event_loop_trace(enum event_type type, uint64_t started);
 
 // ipc/commands/config.c, space_navigation_pacing. Command reads the setting too.
 bool space_navigation_schedule_pacing(void);

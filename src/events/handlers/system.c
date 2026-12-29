@@ -1,7 +1,7 @@
 // Dock, menu and wake events that affect window management.
 // Runs on the event-loop thread.
 
-static EVENT_HANDLER(DOCK_DID_RESTART)
+EVENT_HANDLER(DOCK_DID_RESTART)
 {
     space_navigation_snapshot_cancel();
     debug("%s:\n", __FUNCTION__);
@@ -17,7 +17,7 @@ static EVENT_HANDLER(DOCK_DID_RESTART)
 static enum ffm_mode ffm_value;
 static int is_menu_open = 0;
 
-static EVENT_HANDLER(MENU_OPENED)
+EVENT_HANDLER(MENU_OPENED)
 {
     debug("%s\n", __FUNCTION__);
     ++is_menu_open;
@@ -28,7 +28,7 @@ static EVENT_HANDLER(MENU_OPENED)
     }
 }
 
-static EVENT_HANDLER(MENU_CLOSED)
+EVENT_HANDLER(MENU_CLOSED)
 {
     debug("%s\n", __FUNCTION__);
     --is_menu_open;
@@ -40,21 +40,21 @@ static EVENT_HANDLER(MENU_CLOSED)
     }
 }
 
-static EVENT_HANDLER(MENU_BAR_HIDDEN_CHANGED)
+EVENT_HANDLER(MENU_BAR_HIDDEN_CHANGED)
 {
     debug("%s:\n", __FUNCTION__);
     space_manager_mark_spaces_invalid(&g_space_manager);
     event_signal_push(SIGNAL_MENU_BAR_HIDDEN_CHANGED, NULL);
 }
 
-static EVENT_HANDLER(DOCK_DID_CHANGE_PREF)
+EVENT_HANDLER(DOCK_DID_CHANGE_PREF)
 {
     debug("%s:\n", __FUNCTION__);
     space_manager_mark_spaces_invalid(&g_space_manager);
     event_signal_push(SIGNAL_DOCK_DID_CHANGE_PREF, NULL);
 }
 
-static EVENT_HANDLER(SYSTEM_WOKE)
+EVENT_HANDLER(SYSTEM_WOKE)
 {
     space_navigation_snapshot_cancel();
     debug("%s:\n", __FUNCTION__);

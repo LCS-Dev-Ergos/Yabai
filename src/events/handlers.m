@@ -1,0 +1,11 @@
+// Compiles the event handlers together, apart from the loop that runs them.
+#include "../core_prelude.h"
+#include "window_focus_events.c"
+#include "handlers/applications.c"
+#include "handlers/windows.c"
+#include "handlers/spaces.c"
+#include "handlers/displays.c"
+#include "handlers/mouse.c"
+#include "handlers/mission_control.c"
+#include "handlers/system.c"
+#include "handlers/messages.c"

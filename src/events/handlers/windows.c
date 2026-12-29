@@ -1,7 +1,92 @@
 // Window lifecycle, focus, geometry and WindowServer notifications.
 // Runs on the event-loop thread.
 
-static EVENT_HANDLER(WINDOW_CREATED)
+#include <limits.h>
+
+static bool window_notification_list_append(uint32_t **window_list, int *window_count, int *capacity, uint32_t window_id)
+{
+    if (*window_count == *capacity) {
+        if (*capacity > INT_MAX / 2) return false;
+
+        int new_capacity = *capacity ? *capacity * 2 : 64;
+        uint32_t *resized = realloc(*window_list, sizeof(uint32_t) * new_capacity);
+        if (!resized) return false;
+
+        *window_list = resized;
+        *capacity = new_capacity;
+    }
+
+    (*window_list)[(*window_count)++] = window_id;
+    return true;
+}
+
+void update_window_notifications(void)
+{
+    int window_count = 0;
+    int capacity;
+    uint32_t *window_list;
+    bool success = true;
+
+    if (macos_has(MACOS_WINDOW_LIFETIME_EVENTS)) {
+        // NOTE(asmvik): Subscribe to all windows because of window_destroyed (and ordered) notifications
+        capacity = g_window_manager.window.count;
+        window_list = capacity ? malloc(sizeof(uint32_t) * capacity) : NULL;
+        if (capacity && !window_list) return;
+        table_for (struct window *window, g_window_manager.window, {
+            if (success) success = window_notification_list_append(&window_list, &window_count, &capacity, window->id);
+        })
+    } else {
+        // NOTE(asmvik): Subscribe to windows that have a feedback_border because of window_ordered notifications
+        capacity = g_window_manager.insert_feedback.count;
+        window_list = capacity ? malloc(sizeof(uint32_t) * capacity) : NULL;
+        if (capacity && !window_list) return;
+        table_for (struct window_node *node, g_window_manager.insert_feedback, {
+            if (success) success = window_notification_list_append(&window_list, &window_count, &capacity, node->window_order[0]);
+        })
+    }
+
+    if (success) SLSRequestNotificationsForWindows(g_connection, window_list, window_count);
+    free(window_list);
+}
+
+void window_did_receive_focus(struct window_manager *wm, struct mouse_state *ms, struct window *window)
+{
+    struct window *focused_window = window_manager_find_window(wm, wm->focused_window_id);
+    if (focused_window && focused_window != window && window_space(focused_window->id) == window_space(window->id)) {
+        window_manager_set_window_opacity(wm, focused_window, g_window_manager.normal_window_opacity);
+    }
+
+    window_manager_set_window_opacity(wm, window, wm->active_window_opacity);
+
+    if (wm->focused_window_id != window->id) {
+        if (ms->ffm_window_id != window->id) {
+            window_manager_center_mouse(wm, window);
+        }
+
+        wm->last_window_id = wm->focused_window_id;
+    }
+
+    wm->focused_window_id = window->id;
+    wm->focused_window_psn = window->application->psn;
+    ms->ffm_window_id = 0;
+
+    struct view *view = window_manager_find_managed_window(&g_window_manager, window);
+    if (!view) return;
+
+    struct window_node *node = view_find_window_node(view, window->id);
+    if (node->window_count <= 1) return;
+
+    for (int i = 0; i < node->window_count; ++i) {
+        if (node->window_order[i] != window->id) continue;
+
+        memmove(node->window_order + 1, node->window_order, sizeof(uint32_t) * i);
+        node->window_order[0] = window->id;
+
+        break;
+    }
+}
+
+EVENT_HANDLER(WINDOW_CREATED)
 {
     uint32_t window_id = ax_window_id(context);
     if (!window_id) { CFRelease(context); return; }
@@ -53,7 +138,7 @@ static EVENT_HANDLER(WINDOW_CREATED)
     }
 }
 
-static EVENT_HANDLER(WINDOW_DESTROYED)
+EVENT_HANDLER(WINDOW_DESTROYED)
 {
     uint32_t window_id = (uint32_t)(intptr_t) context;
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
@@ -87,7 +172,7 @@ static EVENT_HANDLER(WINDOW_DESTROYED)
     }
 }
 
-static EVENT_HANDLER(WINDOW_FOCUSED)
+EVENT_HANDLER(WINDOW_FOCUSED)
 {
     __atomic_store_n(&__pending_window_focus, false, __ATOMIC_RELEASE);
     uint32_t window_id = (uint32_t)(intptr_t) context;
@@ -123,7 +208,7 @@ static EVENT_HANDLER(WINDOW_FOCUSED)
     event_signal_push(SIGNAL_WINDOW_FOCUSED, window);
 }
 
-static EVENT_HANDLER(WINDOW_MOVED)
+EVENT_HANDLER(WINDOW_MOVED)
 {
     uint32_t window_id = (uint32_t)(intptr_t) context;
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
@@ -168,7 +253,7 @@ static EVENT_HANDLER(WINDOW_MOVED)
     }
 }
 
-static EVENT_HANDLER(WINDOW_RESIZED)
+EVENT_HANDLER(WINDOW_RESIZED)
 {
     uint32_t window_id = (uint32_t)(intptr_t) context;
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
@@ -267,7 +352,7 @@ static EVENT_HANDLER(WINDOW_RESIZED)
     }
 }
 
-static EVENT_HANDLER(WINDOW_MINIMIZED)
+EVENT_HANDLER(WINDOW_MINIMIZED)
 {
     uint32_t window_id = (uint32_t)(intptr_t) context;
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
@@ -308,7 +393,7 @@ static EVENT_HANDLER(WINDOW_MINIMIZED)
     event_signal_push(SIGNAL_WINDOW_MINIMIZED, window);
 }
 
-static EVENT_HANDLER(WINDOW_DEMINIMIZED)
+EVENT_HANDLER(WINDOW_DEMINIMIZED)
 {
     uint32_t window_id = (uint32_t)(intptr_t) context;
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
@@ -358,7 +443,7 @@ static EVENT_HANDLER(WINDOW_DEMINIMIZED)
     event_signal_push(SIGNAL_WINDOW_DEMINIMIZED, window);
 }
 
-static EVENT_HANDLER(WINDOW_TITLE_CHANGED)
+EVENT_HANDLER(WINDOW_TITLE_CHANGED)
 {
     uint32_t window_id = (uint32_t)(intptr_t) context;
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
@@ -373,7 +458,7 @@ static EVENT_HANDLER(WINDOW_TITLE_CHANGED)
     event_signal_push(SIGNAL_WINDOW_TITLE_CHANGED, window);
 }
 
-static EVENT_HANDLER(SLS_WINDOW_ORDERED)
+EVENT_HANDLER(SLS_WINDOW_ORDERED)
 {
     uint32_t wid = (uint64_t)(intptr_t) context;
     debug("%s: %d\n", __FUNCTION__, wid);
@@ -381,7 +466,7 @@ static EVENT_HANDLER(SLS_WINDOW_ORDERED)
     if (node) SLSOrderWindow(g_connection, node->feedback_window.id, 1, node->window_order[0]);
 }
 
-static EVENT_HANDLER(SLS_WINDOW_DESTROYED)
+EVENT_HANDLER(SLS_WINDOW_DESTROYED)
 {
     debug("%s: %d\n", __FUNCTION__, (uint32_t)(intptr_t) context);
     EVENT_HANDLER_WINDOW_DESTROYED(context, 0);

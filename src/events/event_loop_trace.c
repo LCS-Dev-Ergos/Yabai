@@ -15,7 +15,7 @@ static const char *event_loop_type_names[] = {
 #undef EVENT_TYPE_ENTRY
 };
 
-static void event_loop_trace(enum event_type type, uint64_t started)
+void event_loop_trace(enum event_type type, uint64_t started)
 {
     uint64_t elapsed = read_os_timer() - started;
     if (elapsed < EVENT_LOOP_SLOW_NS) return;
