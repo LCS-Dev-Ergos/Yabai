@@ -2,7 +2,7 @@
 // The payload's request handling outside Dock: replies to a daemon that has
 // gone, the bound on reading a request, the pattern search's bound and the
 // window scale handler. payload.m is compiled in with its constructor
-// disabled and SkyLight stubbed (skylight.h).
+// disabled and SkyLight stubbed (skylight.c).
 //
 
 #import <Foundation/Foundation.h>
@@ -31,7 +31,7 @@
 #include "payload.m"
 #undef constructor
 
-#include "skylight.h"
+#include "skylight.c"
 
 static char request[SA_SOCKET_BUFF_LEN];
 static char *request_end;

@@ -4,6 +4,9 @@
 # still open closed at the end. A source that includes further sources is
 # their unity file in turn. The target is never built.
 #
+# Only sources below the calling CMakeLists.txt count, each once: a test that
+# includes a daemon source must not replace that source's own prelude.
+#
 # The text is handled as one string: a list of lines would split at
 # semicolons and merge lines around an unbalanced bracket.
 function(yabai_unity_sources unity_file target prelude_var depth)
@@ -17,6 +20,13 @@ function(yabai_unity_sources unity_file target prelude_var depth)
         return()
     endif()
 
+    # The language of the outermost file, which the calls below inherit.
+    if(unity_file MATCHES "\\.m$")
+        set(yabai_unity_language OBJC)
+    elseif(NOT DEFINED yabai_unity_language)
+        set(yabai_unity_language C)
+    endif()
+
     # A renamed or removed source would otherwise stay in the build graph, and
     # Ninja stops at the missing file until CMake runs again; an edit before a
     # nested include changes that include's prelude.
@@ -24,6 +34,12 @@ function(yabai_unity_sources unity_file target prelude_var depth)
 
     foreach(include IN LISTS includes)
         string(REGEX REPLACE "^\n?#include \"([^\"]+)\"$" "\\1" name "${include}")
+        get_filename_component(source ${unity_dir}/${name} ABSOLUTE)
+        get_target_property(known ${target} SOURCES)
+        string(FIND "${source}" "${CMAKE_CURRENT_SOURCE_DIR}/" below)
+        if(NOT below EQUAL 0 OR NOT EXISTS ${source} OR source IN_LIST known)
+            continue()
+        endif()
         string(FIND "\n${content}" "\n#include \"${name}\"" position)
         string(SUBSTRING "${content}" 0 ${position} before)
 
@@ -46,8 +62,7 @@ function(yabai_unity_sources unity_file target prelude_var depth)
         list(LENGTH closed closed)
         math(EXPR open "${depth} + ${opened} - ${closed}")
 
-        get_filename_component(source ${unity_dir}/${name} ABSOLUTE)
-        file(RELATIVE_PATH id ${SRC} ${source})
+        file(RELATIVE_PATH id ${PROJECT_SOURCE_DIR} ${source})
         string(MAKE_C_IDENTIFIER ${id} id)
         set(header ${CMAKE_BINARY_DIR}/unity/${id}.h)
         set(source_prelude "${inherited}#line 1 \"${unity_file}\"\n${before}")
@@ -55,7 +70,7 @@ function(yabai_unity_sources unity_file target prelude_var depth)
         file(CONFIGURE OUTPUT ${header} CONTENT "${source_prelude}${closing}" @ONLY)
         target_sources(${target} PRIVATE ${source})
         set_source_files_properties(${source} PROPERTIES
-            LANGUAGE OBJC
+            LANGUAGE ${yabai_unity_language}
             COMPILE_OPTIONS "-include;${header}")
 
         yabai_unity_sources(${source} ${target} source_prelude ${open})

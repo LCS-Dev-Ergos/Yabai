@@ -1,3 +1,7 @@
+#include <execinfo.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <Foundation/Foundation.h>
 #include <objc/runtime.h>
 
 IMP g_nsobject_autorelease;

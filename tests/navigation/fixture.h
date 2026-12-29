@@ -99,7 +99,7 @@ enum space_navigation_result space_navigation_execute(struct space_navigation_re
 void space_navigation_schedule_after(uint64_t delay_ns);
 #endif
 #include "../../src/effects/window_fade.h"
-#include "stubs.h"
+#include "stubs.c"
 #include "../../src/effects/window_fade.c"
 #include "../../src/navigation/step.c"
 #ifdef NAVIGATION_REAL_SCHEDULE

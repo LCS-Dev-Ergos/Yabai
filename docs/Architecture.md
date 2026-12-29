@@ -120,8 +120,8 @@ for with `macos_has()` instead of comparing versions.
 `yabai_tests` and the daemon-message fuzzer link the same units, compiled
 through `tests/src/units/`, which only adds what the tests reach inside them.
 `yabai_unity_sources()` in `cmake/YabaiUnity.cmake` derives language-server compile
-commands from the production units and the Dock payload. The makefile builds the
-same daemon units as CMake.
+commands from the production units, the Dock payload and the tests that include
+other files. The makefile builds the same daemon units as CMake.
 
 Shared helpers with external state or an implementation have one definition,
 compiled by `misc/misc.m`. The other headers in `misc/` hold inline functions of
