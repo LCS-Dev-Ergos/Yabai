@@ -322,32 +322,47 @@ struct properties
     uint64_t flags;
 };
 
+// Tokens and values (message.c).
 struct token get_token(char **message);
 bool token_equals(struct token token, char *match);
-static inline bool token_is_valid(struct token token);
 struct token_value token_to_value(struct token token);
-static bool token_value_to_finite_float(struct token_value value, float *result);
-static bool parse_grid(char *text, unsigned grid[6]);
-static bool pattern_compile(FILE *rsp, regex_t *regex, char *key, char *value);
+bool token_value_to_finite_float(struct token_value value, float *result);
 void daemon_fail(FILE *rsp, char *fmt, ...) __attribute__((format(printf, 2, 3)));
-static void parse_key_value_pair(char *token, char **key, char **value, bool *exclusion);
-static uint8_t parse_value_type(char *type);
-static uint8_t parse_resize_handle(char *handle);
-static bool parse_label(FILE *rsp, struct token token, enum label_type type, char **label);
-static struct properties parse_properties(FILE *rsp, struct token token, uint64_t *property_val, char **property_str, int property_count);
-static struct selector parse_display_selector(FILE *rsp, char **message, uint32_t acting_did, bool optional);
+
+static inline bool token_is_valid(struct token token)
+{
+    return token.text && token.length > 0;
+}
+
+// Arguments (message.c). A parser that takes rsp reports its own errors there.
+bool parse_grid(char *text, unsigned grid[6]);
+void parse_key_value_pair(char *token, char **key, char **value, bool *exclusion);
+uint8_t parse_value_type(char *type);
+uint8_t parse_resize_handle(char *handle);
+// Whether a window command takes the word for itself, so no scratchpad may.
+bool scratchpad_label_is_reserved(const char *label);
+bool parse_label(FILE *rsp, struct token token, enum label_type type, char **label);
+struct properties parse_properties(FILE *rsp, struct token token, uint64_t *property_val, char **property_str, int property_count);
+
+// Selectors (message.c). An optional one that does not parse is not an error.
+struct selector parse_display_selector(FILE *rsp, char **message, uint32_t acting_did, bool optional);
 struct selector parse_space_selector(FILE *rsp, char **message, uint64_t acting_sid, bool optional);
-static struct selector parse_window_selector(FILE *rsp, char **message, struct window *acting_window, bool optional);
-static struct selector parse_insert_selector(FILE *rsp, char **message);
+struct selector parse_window_selector(FILE *rsp, char **message, struct window *acting_window, bool optional);
+struct selector parse_insert_selector(FILE *rsp, char **message);
 
-static void handle_domain_config(FILE *rsp, struct token domain, char *message);
-static void handle_domain_display(FILE *rsp, struct token domain, char *message);
-static void handle_domain_query(FILE *rsp, struct token domain, char *message);
-static void handle_domain_rule(FILE *rsp, struct token domain, char *message);
-static void handle_domain_signal(FILE *rsp, struct token domain, char *message);
-static void handle_domain_space(FILE *rsp, struct token domain, char *message);
-static void handle_domain_window(FILE *rsp, struct token domain, char *message);
+// Compiles a rule or signal pattern unless it would cost too much (pattern.c).
+bool pattern_compile(FILE *rsp, regex_t *regex, char *key, char *value);
 
+// Domains (commands/*.c), run by handle_message.
+void handle_domain_config(FILE *rsp, struct token domain, char *message);
+void handle_domain_display(FILE *rsp, struct token domain, char *message);
+void handle_domain_query(FILE *rsp, struct token domain, char *message);
+void handle_domain_rule(FILE *rsp, struct token domain, char *message);
+void handle_domain_signal(FILE *rsp, struct token domain, char *message);
+void handle_domain_space(FILE *rsp, struct token domain, char *message);
+void handle_domain_window(FILE *rsp, struct token domain, char *message);
+
+// The daemon socket (message_loop.c).
 void handle_message(FILE *rsp, char *message);
 bool message_loop_begin(char *socket_path);
 void message_loop_answered(void);

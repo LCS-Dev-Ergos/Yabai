@@ -1,7 +1,7 @@
 // `yabai -m window`: focus, placement in the tree and on Spaces and displays,
 // size, stacking, layers, opacity and state. Event loop.
 
-static void handle_domain_window(FILE *rsp, struct token domain, char *message)
+void handle_domain_window(FILE *rsp, struct token domain, char *message)
 {
     TIME_FUNCTION;
 

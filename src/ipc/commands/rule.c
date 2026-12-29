@@ -55,15 +55,7 @@ static bool parse_rule(FILE *rsp, char **message, struct rule *rule, struct toke
         } else if (string_equals(key, ARGUMENT_RULE_KEY_SCRATCHPAD)) {
             if (exclusion) unsupported_exclusion = key;
 
-            bool valid = true;
-            for (int i = 0; i < array_count(reserved_window_identifiers); ++i) {
-                if (string_equals(value, reserved_window_identifiers[i])) {
-                    valid = false;
-                    break;
-                }
-            }
-
-            if (valid) {
+            if (!scratchpad_label_is_reserved(value)) {
                 parse_rule_text(&rule->effects.scratchpad, value);
                 rule->effects.manage = RULE_PROP_OFF;
             } else {
@@ -220,7 +212,7 @@ static bool parse_rule(FILE *rsp, char **message, struct rule *rule, struct toke
     return did_parse;
 }
 
-static void handle_domain_rule(FILE *rsp, struct token domain, char *message)
+void handle_domain_rule(FILE *rsp, struct token domain, char *message)
 {
     TIME_FUNCTION;
 

@@ -57,11 +57,6 @@ bool token_equals(struct token token, char *match)
     return *at == 0;
 }
 
-static inline bool token_is_valid(struct token token)
-{
-    return token.text && token.length > 0;
-}
-
 static bool token_is_positive_integer(struct token token, int *value)
 {
     *value = 0;
@@ -143,7 +138,7 @@ struct token_value token_to_value(struct token token)
 // A decimal argument: a decimal or a whole number, which token_to_value types
 // as an integer. strtof also reads nan and inf, which no setting can hold: a
 // NaN passes every range check written as comparisons.
-static bool token_value_to_finite_float(struct token_value value, float *result)
+bool token_value_to_finite_float(struct token_value value, float *result)
 {
     if (value.type == TOKEN_TYPE_INT) {
         *result = (float) value.int_value;
@@ -161,7 +156,7 @@ static bool token_value_to_finite_float(struct token_value value, float *result)
 // rows:cols:start-x:start-y:width:height, as window --grid and the grid rule
 // take it. A grid has at least one row and one column, and no part of it is
 // negative; the window manager fits a cell that reaches past the grid.
-static bool parse_grid(char *text, unsigned grid[6])
+bool parse_grid(char *text, unsigned grid[6])
 {
     int value[6];
     if (sscanf(text, ARGUMENT_WINDOW_GRID, &value[0], &value[1], &value[2], &value[3], &value[4], &value[5]) != 6) {
@@ -202,7 +197,7 @@ __unused __attribute__((format(printf, 2, 3))) static inline void daemon_depreca
     va_end(ap);
 }
 
-static void parse_key_value_pair(char *token, char **key, char **value, bool *exclusion)
+void parse_key_value_pair(char *token, char **key, char **value, bool *exclusion)
 {
     *key = token;
 
@@ -234,7 +229,7 @@ static void parse_key_value_pair(char *token, char **key, char **value, bool *ex
     }
 }
 
-static uint8_t parse_value_type(char *type)
+uint8_t parse_value_type(char *type)
 {
     if (string_equals(type, "abs")) {
         return TYPE_ABS;
@@ -245,7 +240,7 @@ static uint8_t parse_value_type(char *type)
     }
 }
 
-static uint8_t parse_resize_handle(char *handle)
+uint8_t parse_resize_handle(char *handle)
 {
     if (string_equals(handle, "top")) {
         return HANDLE_TOP;
@@ -309,7 +304,16 @@ static char *reserved_window_identifiers[] =
     ARGUMENT_WINDOW_SCRATCHPAD_RECOVER
 };
 
-static bool parse_label(FILE *rsp, struct token token, enum label_type type, char **label)
+bool scratchpad_label_is_reserved(const char *label)
+{
+    for (int i = 0; i < array_count(reserved_window_identifiers); ++i) {
+        if (string_equals(label, reserved_window_identifiers[i])) return true;
+    }
+
+    return false;
+}
+
+bool parse_label(FILE *rsp, struct token token, enum label_type type, char **label)
 {
     struct token_value value = token_to_value(token);
 
@@ -342,11 +346,9 @@ static bool parse_label(FILE *rsp, struct token token, enum label_type type, cha
         }
     } break;
     case LABEL_WINDOW: {
-        for (int i = 0; i < array_count(reserved_window_identifiers); ++i) {
-            if (token_equals(token, reserved_window_identifiers[i])) {
-                daemon_fail(rsp, "'%.*s' is a reserved keyword and cannot be used as a scratchpad.\n", token.length, token.text);
-                return false;
-            }
+        if (scratchpad_label_is_reserved(token.text)) {
+            daemon_fail(rsp, "'%.*s' is a reserved keyword and cannot be used as a scratchpad.\n", token.length, token.text);
+            return false;
         }
     } break;
     }
@@ -372,7 +374,7 @@ static inline bool parse_property(struct properties *properties, char *property,
     return false;
 }
 
-static struct properties parse_properties(FILE *rsp, struct token token, uint64_t *property_val, char **property_str, int property_count)
+struct properties parse_properties(FILE *rsp, struct token token, uint64_t *property_val, char **property_str, int property_count)
 {
     struct properties result = { .token = token, .did_error = false };
 
@@ -399,7 +401,7 @@ static struct properties parse_properties(FILE *rsp, struct token token, uint64_
     return result;
 }
 
-static struct selector parse_display_selector(FILE *rsp, char **message, uint32_t acting_did, bool optional)
+struct selector parse_display_selector(FILE *rsp, char **message, uint32_t acting_did, bool optional)
 {
     TIME_FUNCTION;
 
@@ -605,7 +607,7 @@ struct selector parse_space_selector(FILE *rsp, char **message, uint64_t acting_
     return result;
 }
 
-static struct selector parse_window_selector(FILE *rsp, char **message, struct window *acting_window, bool optional)
+struct selector parse_window_selector(FILE *rsp, char **message, struct window *acting_window, bool optional)
 {
     TIME_FUNCTION;
 
@@ -864,7 +866,7 @@ static struct selector parse_window_selector(FILE *rsp, char **message, struct w
     return result;
 }
 
-static struct selector parse_insert_selector(FILE *rsp, char **message)
+struct selector parse_insert_selector(FILE *rsp, char **message)
 {
     struct selector result = { .token = get_token(message), .did_parse = true };
 

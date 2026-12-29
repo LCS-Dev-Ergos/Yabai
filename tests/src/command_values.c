@@ -137,4 +137,24 @@ TEST_FUNC(rule_grid_bounds,
     }
 });
 
+// The words window commands take for themselves name no scratchpad, neither in a
+// rule nor in `window --scratchpad`.
+TEST_FUNC(scratchpad_reserved_names,
+{
+    int count = buf_len(g_window_manager.rules);
+    TEST_EXPECT_OUTPUT("\x07invalid value 'float' for key 'scratchpad'\n", "rule", "--add", "app=Editor", "scratchpad=float");
+    TEST_EXPECT_OUTPUT("\x07invalid value 'recover' for key 'scratchpad'\n", "rule", "--add", "app=Editor", "scratchpad=recover");
+    TEST_CHECK(buf_len(g_window_manager.rules), count);
+
+    char reserved[] = "recover\0";
+    char allowed[] = "recovery\0";
+    char *message = reserved;
+    char *label = NULL;
+    TEST_CHECK(parse_label(NULL, get_token(&message), LABEL_WINDOW, &label), false);
+    message = allowed;
+    bool parsed = parse_label(NULL, get_token(&message), LABEL_WINDOW, &label);
+    TEST_CHECK(parsed && label && strcmp(label, "recovery") == 0, true);
+    free(label);
+});
+
 #undef TEST_EXPECT_OUTPUT

@@ -2,7 +2,7 @@
 // and destruction, moves between and across displays, labels, layout, padding,
 // gaps and the operations on its tree. Event loop.
 
-static void handle_domain_space(FILE *rsp, struct token domain, char *message)
+void handle_domain_space(FILE *rsp, struct token domain, char *message)
 {
     TIME_FUNCTION;
 
