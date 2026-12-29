@@ -5,12 +5,21 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [8.0.5] - 2026-12-29
 ### Changed
 - `scripts/install.sh` installs this fork's release instead of upstream 7.1.25, and the README links to this fork's documentation, changelog and releases
-- Every CMake target compiles with `-Wall -Wextra`; `YABAI_WARNINGS_AS_ERRORS` (on in the presets and CI) makes them errors where a target is already free of them. Tests and tools are in their own `CMakeLists.txt`, skipped with `BUILD_TESTING=OFF` and `YABAI_BUILD_TOOLS=OFF`, and test executables now land in `build/<preset>/tests`. A new `area_headers` test compiles each daemon area header alone. The binaries built are unchanged
+- The daemon's source is reorganized, without intended changes in behaviour: eleven units, one per area, each including only the headers it uses; every global variable defined by the module that owns it; and one table of what each macOS version supports in place of scattered version checks. [The architecture guide](docs/ARCHITECTURE.md) describes it
+- Every CMake target compiles with `-Wall -Wextra`, and `YABAI_WARNINGS_AS_ERRORS` (on in the presets and CI) makes the warnings errors. Tests and tools are in their own `CMakeLists.txt`, skipped with `BUILD_TESTING=OFF` and `YABAI_BUILD_TOOLS=OFF`, and test executables now land in `build/<preset>/tests`. Tests and the daemon-message fuzzer link the daemon's own units, and a new `area_headers` test compiles each header alone
 
 ### Fixed
 - Mission Control and App Exposé are detected on macOS 27.4 beta (26D5036l), where Mission Control does not create the Space that 8.0.4 waits for; upstream reports the same on 27.3.1, not checked here: `mission_control_enter` and `mission_control_exit` fire, and windows moved to another Space there leave no gap. Both report the mode `show`. Show Desktop is still not reported on macOS 27 (upstream [#2851](https://github.com/asmvik/yabai/issues/2851))
+
+### Verification and limits
+- Debug, ASan/UBSan, TSan/UBSan and Release run every test, both fuzz targets ran 20 s each, the analyzer reports nothing new and the Makefile builds. A signed build of the reorganized daemon ran installed on macOS 27.4 beta with the scripting addition loaded: about 150 quick layout operations on five windows, minimize, restore, close and abrupt exits; 15 openings of Mission Control and App Exposé, each reported once, and 10 Desktop changes, none reported; one Space created and destroyed
+- Quick sequences of three Desktops forward and three back, sent by a script: 10 of 10 returned at 200 ms between requests, 7 of 10 at 100 ms. On a heavily loaded machine the last request can arrive within 75 ms of the one before and count as a key repeat; key presses are told apart by their release. This is not new in 8.0.5
+- A signed build of 8.0.5 removed and loaded the scripting addition with `--uninstall-sa` and `--load-sa`, and created and destroyed a Space through it
+- Not checked live: the `--*-service` options, `space --focus` with SIP enabled, multiple displays and JankyBorders. The payload is unchanged, so installing this release does not restart Dock
 
 ## [8.0.4] - 2026-12-28
 ### Changed
@@ -1012,7 +1021,8 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 ### Added
 - First official release
 
-[Unreleased]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.4...HEAD
+[Unreleased]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.5...HEAD
+[8.0.5]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.4...v8.0.5
 [8.0.4]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.3...v8.0.4
 [8.0.3]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.2...v8.0.3
 [8.0.2]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.1...v8.0.2
