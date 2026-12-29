@@ -49,8 +49,8 @@ static void *queue_allocate(size_t size)
 #include "../../src/navigation/admission.c"
 #undef malloc
 
-#include "queue_ordering.h"
-#include "queue_threads.h"
+#include "queue_ordering.c"
+#include "queue_threads.c"
 
 // A repeat that starts a group, after the previous one was claimed, is marked
 // for the navigation schedule; a press is not.

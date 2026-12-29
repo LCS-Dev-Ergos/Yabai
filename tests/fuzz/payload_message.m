@@ -3,7 +3,7 @@
 // inside Dock.app: framing (read_message) and every handler's parsing.
 //
 // payload.m is compiled in with its constructor disabled, and the SkyLight
-// calls it makes are stubbed (../payload/skylight.h), so no request reaches
+// calls it makes are stubbed (../payload/skylight.c), so no request reaches
 // WindowServer. The space handlers return before parsing because no Dock
 // instances are resolved.
 // Opacity parsing runs with worker/main-queue scheduling disabled. The real
@@ -33,7 +33,7 @@
 #undef dispatch_async
 #undef constructor
 
-#include "../payload/skylight.h"
+#include "../payload/skylight.c"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {

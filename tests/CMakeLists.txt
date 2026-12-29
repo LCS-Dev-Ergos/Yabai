@@ -156,3 +156,15 @@ if(YABAI_FUZZ)
                 ${corpus} ${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus/${target})
     endforeach()
 endif()
+
+# Language-server entries for the sources that tests include, and for the fuzz
+# targets, which most presets leave out. Never built.
+add_library(yabai_test_unity OBJECT EXCLUDE_FROM_ALL fuzz/daemon_message.m fuzz/payload_message.m)
+yabai_c11(yabai_test_unity)
+target_include_directories(yabai_test_unity PRIVATE ${SRC}/osax)
+target_compile_definitions(yabai_test_unity PRIVATE YABAI_ALLOW_UNSIGNED_LOCAL=1)
+target_compile_options(yabai_test_unity PRIVATE -fno-objc-arc)
+set(yabai_test_prelude "")
+foreach(unit src/tests.m fade/timing.c navigation/navigation.c navigation/fixture.h navigation/queue.c payload/requests.m)
+    yabai_unity_sources(${CMAKE_CURRENT_SOURCE_DIR}/${unit} yabai_test_unity yabai_test_prelude 0)
+endforeach()

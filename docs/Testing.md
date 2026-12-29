@@ -13,6 +13,12 @@ ctest --preset debug
 `-DYABAI_LINK_COMPILE_COMMANDS=OFF` when configuring to avoid changing the
 editor's root `compile_commands.json` symlink.
 
+clangd reads that link, so configure once before opening the editor. Sources
+that another file includes get an entry with everything that file has before
+them; include such a fragment as a `.c` or `.m` file, not as a header. After
+moving the checkout, run `cmake --fresh --preset debug`: CMake refuses a build
+directory configured elsewhere, and the link would keep naming the old paths.
+
 ## Build Layout and Warnings
 
 The top-level `CMakeLists.txt` builds the payload, loader, `yabai` and
@@ -483,7 +489,7 @@ libFuzzer, ASan and UBSan:
   Handlers that manipulate the running window manager are excluded, as are
   rules naming a display or Space, which WindowServer resolves.
 - `fuzz_payload_message`: request framing and reachable handler parsing with
-  SkyLight calls stubbed (`tests/payload/skylight.h`, shared with
+  SkyLight calls stubbed (`tests/payload/skylight.c`, shared with
   `payload_tests`) and the payload constructor disabled. Dock-dependent
   space handlers return early. Opacity parsing, including focus/batch requests,
   runs with worker/main-queue scheduling disabled and pending fades freed after

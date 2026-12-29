@@ -1,2 +1,13 @@
 CompileFlags:
   CompilationDatabase: .
+  # clangd skips the bodies of included functions, so in a file that includes
+  # sources it takes what they call for unused; as errors these stop the parse.
+  Remove: [-Werror]
+---
+# A header compiles on its own (tools/check-area-headers.py), but clangd gives
+# it the command of a source, whose prelude includes that header already.
+If:
+  PathMatch: .*\.h
+CompileFlags:
+  Remove: [-include]
+  Add: [-Wno-unused-function]
