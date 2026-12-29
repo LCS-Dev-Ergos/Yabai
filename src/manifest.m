@@ -19,7 +19,9 @@
 #include "navigation/schedule.c"
 #include "navigation/command.c"
 
-#include "sa/sa.m"
+#include "sa/sa_install.m"
+#include "sa/sa_load.m"
+#include "sa/sa_request.c"
 #include "events/mission_control.c"
 #include "events/event_queue.c"
 #include "events/event_loop.c"

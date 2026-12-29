@@ -38,4 +38,6 @@
 #include "../misc/process.h"
 #include "../spaces/view.h"
 #pragma clang diagnostic pop
-#include "sa.m"
+#include "sa_install.m"
+#include "sa_load.m"
+#include "sa_request.c"

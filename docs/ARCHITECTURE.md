@@ -273,7 +273,7 @@ Handlers taking more than 10 ms emit a signpost (category `events`,
   signals (`event_signal.c`), the mouse (`mouse_handler.c`: modifier drags,
   drops and focus follows mouse), Mission Control (`mission_control.c`) and
   NSWorkspace notifications (`workspace.m`).
-- **Scripting addition** (`sa/sa.m`, `osax/`): install, load, and one request
+- **Scripting addition** (`sa/`, `osax/`): install, load, and one request
   function per Dock operation.
 
 ## Fork Subsystems
@@ -307,7 +307,7 @@ Effects:
 - **Snapshot crossfade and veil** (`effects/snapshot*.m`): the capture
   (`snapshot_capture.m`), the owned overlay window in an auxiliary Space
   (`snapshot_surface.m`), its alpha timer and cancellation (`snapshot.m`).
-- **Window fade** (`effects/window_fade.c`, `sa/sa_opacity.c`, payload
+- **Window fade** (`effects/window_fade.c`, `sa/sa_request.c`, payload
   `window_fade*.c`): the per-window fade and the opacity policy.
 - **Display facts** (`effects/display.m`): refresh interval, Reduce Motion,
   Reduce Transparency and memory pressure.

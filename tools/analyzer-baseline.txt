@@ -9,7 +9,7 @@
 1 src/misc/corefoundation.h: Potential leak of an object of type 'CFStringRef' [osx.cocoa.RetainCount]
 1 src/misc/corefoundation.h: Potential leak of an object stored into 'result' [osx.cocoa.RetainCount]
 1 src/misc/notify.m: Potential leak of an object of type 'NotifyDelegate *' [osx.cocoa.RetainCount]
-1 src/sa/sa.m: Call to blocking function 'recv' inside of critical section [unix.BlockInCriticalSection]
+1 src/sa/sa_request.c: Call to blocking function 'recv' inside of critical section [unix.BlockInCriticalSection]
 2 src/spaces/space.c: Incorrect decrement of the reference count of an object that is not owned at this point by the caller [osx.cocoa.RetainCount]
 1 src/spaces/space_manager/state.c: Potential leak of memory pointed to by 'view' [unix.Malloc]
 1 src/spaces/space_manager/views.c: Potential leak of memory pointed to by 'view' [unix.Malloc]
