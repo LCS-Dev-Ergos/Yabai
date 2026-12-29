@@ -30,15 +30,15 @@ TEST_FUNC(sa_handshake_reply,
     reply[version_length + 1 + sizeof(bits)] = '\n';
     size_t reply_length = version_length + 1 + sizeof(bits) + 1;
 
-    TEST_CHECK(scripting_addition_parse_handshake(reply, reply_length, version, sizeof(version), &attrib), true);
+    TEST_CHECK(unit_scripting_addition_parse_handshake(reply, reply_length, version, sizeof(version), &attrib), true);
     TEST_CHECK(strcmp(version, OSAX_VERSION), 0);
     TEST_CHECK(attrib, 0x5D);
 
     static char unterminated[BUFSIZ];
     memset(unterminated, 'a', sizeof(unterminated));
-    TEST_CHECK(scripting_addition_parse_handshake(unterminated, sizeof(unterminated), version, sizeof(version), &attrib), false);
-    TEST_CHECK(scripting_addition_parse_handshake(reply, version_length + 3, version, sizeof(version), &attrib), false);
-    TEST_CHECK(scripting_addition_parse_handshake(reply, reply_length, version, 4, &attrib), false);
+    TEST_CHECK(unit_scripting_addition_parse_handshake(unterminated, sizeof(unterminated), version, sizeof(version), &attrib), false);
+    TEST_CHECK(unit_scripting_addition_parse_handshake(reply, version_length + 3, version, sizeof(version), &attrib), false);
+    TEST_CHECK(unit_scripting_addition_parse_handshake(reply, reply_length, version, 4, &attrib), false);
 
     // A same-user process may bind the pathname, but it cannot impersonate Dock.
     char path[64];
@@ -56,7 +56,7 @@ TEST_FUNC(sa_handshake_reply,
     char saved_path[sizeof(g_sa_socket_file)];
     memcpy(saved_path, g_sa_socket_file, sizeof(saved_path));
     snprintf(g_sa_socket_file, sizeof(g_sa_socket_file), "%s", path);
-    TEST_CHECK(scripting_addition_request_handshake(version, sizeof(version), &attrib), false);
+    TEST_CHECK(unit_scripting_addition_request_handshake(version, sizeof(version), &attrib), false);
     memcpy(g_sa_socket_file, saved_path, sizeof(saved_path));
     close(listener);
     unlink(path);
@@ -67,7 +67,7 @@ TEST_FUNC(sa_handshake_reply,
     struct sa_handshake_reply_writer writer = { fds[0], reply, reply_length, 0 };
     pthread_t server;
     pthread_create(&server, NULL, sa_handshake_write_reply, &writer);
-    bool shaken = scripting_addition_read_handshake(fds[1], version, sizeof(version), &attrib, 1);
+    bool shaken = unit_scripting_addition_read_handshake(fds[1], version, sizeof(version), &attrib, 1);
     pthread_join(server, NULL);
     close(fds[1]);
     TEST_CHECK(shaken, true);
@@ -80,7 +80,7 @@ TEST_FUNC(sa_handshake_reply,
     pthread_create(&server, NULL, sa_handshake_write_reply, &writer);
     struct timespec start, end;
     clock_gettime(CLOCK_MONOTONIC, &start);
-    shaken = scripting_addition_read_handshake(fds[1], version, sizeof(version), &attrib, 1);
+    shaken = unit_scripting_addition_read_handshake(fds[1], version, sizeof(version), &attrib, 1);
     clock_gettime(CLOCK_MONOTONIC, &end);
     pthread_join(server, NULL);
     close(fds[1]);

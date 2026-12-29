@@ -1,4 +1,6 @@
-// Exercise the production callsites through narrow OS mocks in manifest.m.
+// Exercise the production callsites with the system calls they make replaced.
+#define TEST_IPC_PORT 123
+
 struct test_ipc_payload {
     uint32_t event;
     uint32_t count;
@@ -15,35 +17,52 @@ static bool test_ipc_send_fails;
 static bool test_ipc_bad_size;
 static struct test_ipc_payload test_ipc_payloads[4];
 
-static kern_return_t test_ipc_lookup(mach_port_t *port)
+kern_return_t bootstrap_look_up(mach_port_t bootstrap, const name_t service, mach_port_t *port)
 {
     ++test_ipc_lookup_count;
     if (test_ipc_lookup_fails) return KERN_FAILURE;
-    *port = 123;
+    *port = TEST_IPC_PORT;
     return KERN_SUCCESS;
 }
 
-static void test_ipc_send(mach_port_t port, void *data, uint32_t size)
+mach_msg_return_t mach_msg(mach_msg_header_t *header, mach_msg_option_t option, mach_msg_size_t send_size,
+                           mach_msg_size_t receive_size, mach_port_name_t receive_name,
+                           mach_msg_timeout_t timeout, mach_port_name_t notify)
 {
-    if (port != 123 || size != sizeof(struct test_ipc_payload)) test_ipc_bad_size = true;
-    if (test_ipc_send_count < array_count(test_ipc_payloads)) {
-        memcpy(&test_ipc_payloads[test_ipc_send_count], data, sizeof(struct test_ipc_payload));
+    if (header->msgh_remote_port != TEST_IPC_PORT) {
+        return TEST_SYSTEM(mach_msg)(header, option, send_size, receive_size, receive_name, timeout, notify);
+    }
+
+    // As mach_send lays it out.
+    struct {
+        mach_msg_header_t header;
+        mach_msg_size_t descriptor_count;
+        mach_msg_ool_descriptor_t descriptor;
+    } *message = (void *) header;
+
+    if (send_size != sizeof(*message) || message->descriptor_count != 1 ||
+        message->descriptor.size != sizeof(struct test_ipc_payload)) {
+        test_ipc_bad_size = true;
+    } else if (test_ipc_send_count < array_count(test_ipc_payloads)) {
+        memcpy(&test_ipc_payloads[test_ipc_send_count], message->descriptor.address, sizeof(struct test_ipc_payload));
     }
     ++test_ipc_send_count;
-    // The production helper returns void even when mach_msg fails. Simulate
-    // non-delivery without altering its caller's ownership obligation.
-    if (test_ipc_send_fails) return;
+
+    // mach_send does not report a failure, so its caller still owns the port.
+    return test_ipc_send_fails ? MACH_SEND_INVALID_DEST : MACH_MSG_SUCCESS;
 }
 
-static kern_return_t test_ipc_deallocate(mach_port_t port)
+kern_return_t mach_port_deallocate(ipc_space_t task, mach_port_name_t port)
 {
-    if (port == 123) ++test_ipc_deallocate_count;
+    if (port != TEST_IPC_PORT) return TEST_SYSTEM(mach_port_deallocate)(task, port);
+    ++test_ipc_deallocate_count;
     return KERN_SUCCESS;
 }
 
-static void test_ipc_wait(void)
+int usleep(useconds_t duration)
 {
-    ++test_ipc_wait_count;
+    __atomic_add_fetch(&test_ipc_wait_count, 1, __ATOMIC_RELAXED);
+    return TEST_SYSTEM(usleep)(duration);
 }
 
 static void test_ipc_reset(void)
@@ -69,27 +88,27 @@ TEST_FUNC(jankyborders_resource_lifetime,
 
     test_ipc_reset();
     test_ipc_lookup_fails = true;
-    window_manager_notify_jankyborders(animations, 1, 1325, false, true);
+    unit_window_manager_notify_jankyborders(animations, 1, 1325, false, true);
     TEST_CHECK(test_ipc_send_count, 0);
     TEST_CHECK(test_ipc_deallocate_count, 0);
     TEST_CHECK(test_ipc_wait_count, 0);
 
     test_ipc_reset();
     test_ipc_send_fails = true;
-    window_manager_notify_jankyborders(animations, 1, 1325, false, true);
+    unit_window_manager_notify_jankyborders(animations, 1, 1325, false, true);
     TEST_CHECK(test_ipc_send_count, 1);
     TEST_CHECK(test_ipc_deallocate_count, 1);
     TEST_CHECK(test_ipc_wait_count, 1);
 
     test_ipc_reset();
-    window_manager_notify_jankyborders(animations, 0, 1325, false, false);
+    unit_window_manager_notify_jankyborders(animations, 0, 1325, false, false);
     TEST_CHECK(test_ipc_send_count, 1);
     TEST_CHECK(test_ipc_payloads[0].count, 0);
     TEST_CHECK(test_ipc_deallocate_count, 1);
 
     test_ipc_reset();
     animations[0].skip = true;
-    window_manager_notify_jankyborders(animations, 1, 1325, true, false);
+    unit_window_manager_notify_jankyborders(animations, 1, 1325, true, false);
     TEST_CHECK(test_ipc_send_count, 1);
     TEST_CHECK(test_ipc_payloads[0].count, 0);
     TEST_CHECK(test_ipc_deallocate_count, 1);
@@ -97,7 +116,7 @@ TEST_FUNC(jankyborders_resource_lifetime,
 
     test_ipc_reset();
     animations[1].skip = true;
-    window_manager_notify_jankyborders(animations, 1025, 1326, true, true);
+    unit_window_manager_notify_jankyborders(animations, 1025, 1326, true, true);
     TEST_CHECK(test_ipc_lookup_count, 1);
     TEST_CHECK(test_ipc_send_count, 2);
     TEST_CHECK(test_ipc_deallocate_count, 1);
@@ -112,7 +131,7 @@ TEST_FUNC(jankyborders_resource_lifetime,
 
     test_ipc_reset();
     animations[1].skip = false;
-    window_manager_notify_jankyborders(animations, 1025, 1325, false, false);
+    unit_window_manager_notify_jankyborders(animations, 1025, 1325, false, false);
     TEST_CHECK(test_ipc_send_count, 3);
     TEST_CHECK(test_ipc_payloads[0].count, 512);
     TEST_CHECK(test_ipc_payloads[1].count, 512);
@@ -122,7 +141,7 @@ TEST_FUNC(jankyborders_resource_lifetime,
 
     test_ipc_reset();
     for (int i = 0; i < 20; ++i) {
-        window_manager_notify_jankyborders(animations, 1, 1325, false, false);
+        unit_window_manager_notify_jankyborders(animations, 1, 1325, false, false);
     }
     TEST_CHECK(test_ipc_lookup_count, 20);
     TEST_CHECK(test_ipc_send_count, 20);
@@ -140,35 +159,62 @@ static bool test_mouse_create_fails;
 static bool test_mouse_tap_disabled;
 static bool test_mouse_source_fails;
 
-static CFMachPortRef test_mouse_create(void)
+#define TEST_MOUSE_TAP ((CFMachPortRef) (uintptr_t) 0x100)
+#define TEST_MOUSE_SOURCE ((CFRunLoopSourceRef) (uintptr_t) 0x200)
+
+CFMachPortRef CGEventTapCreate(CGEventTapLocation tap, CGEventTapPlacement place, CGEventTapOptions options,
+                               CGEventMask events, CGEventTapCallBack callback, void *context)
 {
     ++test_mouse_create_count;
-    return test_mouse_create_fails ? NULL : (CFMachPortRef)(uintptr_t)0x100;
+    return test_mouse_create_fails ? NULL : TEST_MOUSE_TAP;
 }
 
-static bool test_mouse_enabled(void)
+bool CGEventTapIsEnabled(CFMachPortRef tap)
 {
     return !test_mouse_tap_disabled;
 }
 
-static CFRunLoopSourceRef test_mouse_create_source(void)
+void CGEventTapEnable(CFMachPortRef tap, bool enable)
 {
-    return test_mouse_source_fails ? NULL : (CFRunLoopSourceRef)(uintptr_t)0x200;
+    if (!enable) ++test_mouse_disable_count;
 }
 
-static void test_mouse_invalidate(const void *value)
+CFRunLoopSourceRef CFMachPortCreateRunLoopSource(CFAllocatorRef allocator, CFMachPortRef port, CFIndex order)
 {
-    if (value == (void *)(uintptr_t)0x100) ++test_mouse_invalidate_count;
+    return test_mouse_source_fails ? NULL : TEST_MOUSE_SOURCE;
 }
 
-static void test_mouse_release(const void *value)
+void CFMachPortInvalidate(CFMachPortRef port)
 {
-    if (value == (void *)(uintptr_t)0x100 || value == (void *)(uintptr_t)0x200) ++test_mouse_release_count;
+    if (port == TEST_MOUSE_TAP) ++test_mouse_invalidate_count;
 }
 
-static void test_mouse_add_source(void) { ++test_mouse_add_count; }
-static void test_mouse_remove_source(void) { ++test_mouse_remove_count; }
-static void test_mouse_enable(bool enabled) { if (!enabled) ++test_mouse_disable_count; }
+void CFRelease(CFTypeRef value)
+{
+    if (value == TEST_MOUSE_TAP || value == TEST_MOUSE_SOURCE) {
+        ++test_mouse_release_count;
+    } else {
+        TEST_SYSTEM(CFRelease)(value);
+    }
+}
+
+void CFRunLoopAddSource(CFRunLoopRef loop, CFRunLoopSourceRef source, CFRunLoopMode mode)
+{
+    if (source == TEST_MOUSE_SOURCE) {
+        ++test_mouse_add_count;
+    } else {
+        TEST_SYSTEM(CFRunLoopAddSource)(loop, source, mode);
+    }
+}
+
+void CFRunLoopRemoveSource(CFRunLoopRef loop, CFRunLoopSourceRef source, CFRunLoopMode mode)
+{
+    if (source == TEST_MOUSE_SOURCE) {
+        ++test_mouse_remove_count;
+    } else {
+        TEST_SYSTEM(CFRunLoopRemoveSource)(loop, source, mode);
+    }
+}
 
 TEST_FUNC(mouse_tap_resource_lifetime,
     struct mouse_state state = {0};

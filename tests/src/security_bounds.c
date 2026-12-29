@@ -16,7 +16,7 @@ TEST_FUNC(window_notifications_capacity,
     int capacity = 0;
 
     for (uint32_t i = 0; i < 2049; ++i) {
-        TEST_CHECK(window_notification_list_append(&window_list, &window_count, &capacity, i + 1), true);
+        TEST_CHECK(unit_window_notification_list_append(&window_list, &window_count, &capacity, i + 1), true);
     }
 
     TEST_CHECK(window_count, 2049);
@@ -89,8 +89,8 @@ TEST_FUNC(view_stack_rejected_ingress,
     TEST_CHECK(memcmp(&src_leaf, &src_snapshot, sizeof(src_leaf)), 0);
 
     struct table saved_managed_window = g_window_manager.managed_window;
-    table_init(&g_window_manager.managed_window, 7, hash_wm, compare_wm);
-    TEST_CHECK(application_batch_add_window(&stack_view, &overflow, destination.id), false);
+    table_init(&g_window_manager.managed_window, 7, unit_hash_wm, unit_compare_wm);
+    TEST_CHECK(unit_application_batch_add_window(&stack_view, &overflow, destination.id), false);
     TEST_CHECK(window_manager_find_managed_window(&g_window_manager, &overflow) == NULL, true);
     TEST_CHECK(view_find_window_node(&stack_view, overflow.id) == NULL, true);
     TEST_CHECK(view_check_flag(&stack_view, VIEW_IS_DIRTY) != 0, false);
@@ -155,14 +155,14 @@ TEST_FUNC(cgimage_restore_alpha_tail,
         for (size_t i = 0; i < count; ++i) pixels[i] = source;
         for (size_t i = count; i < array_count(pixels); ++i) pixels[i] = guard;
 
-        cgimage_restore_alpha_pixels(pixels, count);
+        unit_cgimage_restore_alpha_pixels(pixels, count);
 
         for (size_t i = 0; i < count; ++i) TEST_CHECK(pixels[i], expected);
         TEST_CHECK(pixels[count], guard);
     }
 
     uint32_t transparent[2] = { 0x00030201, guard };
-    cgimage_restore_alpha_pixels(transparent, 1);
+    unit_cgimage_restore_alpha_pixels(transparent, 1);
     TEST_CHECK(transparent[0], 0x00030201);
     TEST_CHECK(transparent[1], guard);
 });

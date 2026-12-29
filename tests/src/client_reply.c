@@ -55,7 +55,7 @@ static struct client_test_result client_test_exchange(const char *request, size_
 
     pthread_t thread;
     pthread_create(&thread, NULL, client_test_daemon_run, &daemon);
-    result.status = client_exchange(sockets[0], request, size, output, errors);
+    result.status = unit_client_exchange(sockets[0], request, size, output, errors);
     pthread_join(thread, NULL);
     close(sockets[0]);
 
@@ -75,7 +75,7 @@ TEST_FUNC(client_request_and_reply,
     // The request as the daemon reads it.
     char *argv[] = { "-m", "config", "debug_output" };
     size_t size = 0;
-    char *request = client_request(array_count(argv), argv, &size);
+    char *request = unit_client_request(array_count(argv), argv, &size);
     char expected[] = "\x15\x00\x00\x00" "config\0debug_output\0";
     TEST_CHECK(size == sizeof(expected), true);
     TEST_CHECK(request && memcmp(request, expected, sizeof(expected)) == 0, true);
@@ -120,7 +120,7 @@ TEST_FUNC(client_request_and_reply,
     memset(reply, 'x', large);
     reply[large - 1] = '\n';
     char *small[] = { "-m", "query", "--windows" };
-    request = client_request(array_count(small), small, &size);
+    request = unit_client_request(array_count(small), small, &size);
     exchange = client_test_exchange(request, size, (struct client_test_daemon) {
         .reply = reply, .length = large, .read_request = true
     });
@@ -136,7 +136,7 @@ TEST_FUNC(client_request_and_reply,
     memset(long_argument, 'a', 512 * 1024 - 1);
     long_argument[512 * 1024 - 1] = '\0';
     char *long_argv[] = { "-m", "rule", long_argument };
-    request = client_request(array_count(long_argv), long_argv, &size);
+    request = unit_client_request(array_count(long_argv), long_argv, &size);
     const char *refusal = "\x07request is longer than 64 KiB\n";
     exchange = client_test_exchange(request, size, (struct client_test_daemon) {
         .reply = refusal, .length = strlen(refusal), .read_request = false

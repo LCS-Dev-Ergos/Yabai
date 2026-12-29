@@ -18,7 +18,7 @@ TEST_FUNC(event_loop_wakeups,
     TEST_CHECK(named != SEM_FAILED, true);
 
     struct event_loop loop = {0};
-    bool initialized = event_loop_init(&loop);
+    bool initialized = unit_event_loop_init(&loop);
     TEST_CHECK(initialized, true);
     if (!initialized) return false;
 

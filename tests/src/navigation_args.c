@@ -9,12 +9,12 @@ static TEST_SIG(navigation_numbers)
 
     for (size_t i = 0; i < sizeof(valid)/sizeof(*valid); ++i) {
         struct token token = { .text = (char *) valid[i], .length = strlen(valid[i]) };
-        TEST_CHECK(space_navigation_number(token, &value), true);
+        TEST_CHECK(unit_space_navigation_number(token, &value), true);
     }
 
     for (size_t i = 0; i < sizeof(invalid)/sizeof(*invalid); ++i) {
         struct token token = { .text = (char *) invalid[i], .length = strlen(invalid[i]) };
-        TEST_CHECK(space_navigation_number(token, &value), false);
+        TEST_CHECK(unit_space_navigation_number(token, &value), false);
     }
 
     return result;

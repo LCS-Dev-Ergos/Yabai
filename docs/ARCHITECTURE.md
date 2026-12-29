@@ -93,8 +93,8 @@ declarations; the daemon's private SkyLight and AX declarations live in
 differs between macOS versions is a row of `events/macos_capabilities.h`, asked
 for with `macos_has()` instead of comparing versions.
 
-`src/manifest.m` includes all production sources as one unit for `yabai_tests`
-and the daemon-message fuzzer; it is not part of the production executable.
+`yabai_tests` and the daemon-message fuzzer link the same units, compiled
+through `tests/src/units/`, which only adds what the tests reach inside them.
 `yabai_unity_sources()` in `cmake/YabaiUnity.cmake` derives language-server compile
 commands from the production units and the Dock payload. The makefile builds the
 same daemon units as CMake.

@@ -171,7 +171,7 @@ static CGImageRef cgimage_restore_alpha(CGImageRef image) { return image; }
 // Never reached: proxies without an image create no window.
 #define CGSNewRegionWithRect(...) abort()
 #define CGRegionCreateEmptyRegion() (abort(), (CFTypeRef) NULL)
-#define SLSNewWindowWithOpaqueShapeAndContext(...) abort()
+#define SLSNewWindowWithOpaqueShapeAndContext(cid, type, shape, opaque, options, tags, ...) ((void) (tags), abort())
 #define sls_window_disable_shadow(...) abort()
 #define SLSSetWindowOpacity(...) abort()
 #define SLSSetWindowResolution(...) abort()
@@ -182,13 +182,12 @@ static CGImageRef cgimage_restore_alpha(CGImageRef image) { return image; }
 #define SLWindowContextCreate(...) (abort(), (CGContextRef) NULL)
 
 // The display link: the test plays its frames.
-static CVDisplayLinkOutputCallback link_callback;
 static void *link_context;
 static bool fail_link;
 static int links;
 
 static CVReturn test_link_create(CVDisplayLinkRef *link) { if (fail_link) return kCVReturnError; *link = (CVDisplayLinkRef) &links; ++links; return kCVReturnSuccess; }
-static CVReturn test_link_set_callback(CVDisplayLinkOutputCallback callback, void *context) { link_callback = callback; link_context = context; return kCVReturnSuccess; }
+static CVReturn test_link_set_callback(CVDisplayLinkOutputCallback callback, void *context) { link_context = context; return kCVReturnSuccess; }
 #define CVDisplayLinkCreateWithActiveCGDisplays(link) test_link_create(link)
 #define CVDisplayLinkSetOutputCallback(link, callback, context) test_link_set_callback(callback, context)
 #define CVDisplayLinkStart(link) kCVReturnSuccess
@@ -202,7 +201,7 @@ static int frame_writes;
 #define kAXValueTypeCGSize 2
 #define kAXSizeAttribute CFSTR("AXSize")
 #define kAXPositionAttribute CFSTR("AXPosition")
-#define AXValueCreate(type, value) CFArrayCreate(NULL, NULL, 0, NULL)
+#define AXValueCreate(type, value) ((void) (value), CFArrayCreate(NULL, NULL, 0, NULL))
 #define AXUIElementSetAttributeValue(element, attribute, value) (++frame_writes)
 
 static int allocations_left = -1;
@@ -245,7 +244,6 @@ static void reset(void)
     requests = swaps_in = swaps_out = frame_writes = 0;
     fail_connection = fail_link = false;
     allocations_left = -1;
-    link_callback = NULL;
     link_context = NULL;
     g_bs_port = 1;
     g_window_manager.window_animation_duration = 1000.0f;

@@ -27,8 +27,8 @@ static char *test_pattern_repeat(const char *prefix, const char *unit, int count
 // Whether `pattern` falls on the expected side of the limit.
 static bool test_pattern_within(const char *pattern, bool expected)
 {
-    double cost = pattern_cost(pattern);
-    bool within = cost <= PATTERN_COST_LIMIT;
+    double cost = unit_pattern_cost(pattern);
+    bool within = cost <= unit_pattern_cost_limit;
     if (within != expected) {
         printf("                   '%.40s%s' costs %.0f\n", pattern, strlen(pattern) > 40 ? "..." : "", cost);
     }
@@ -88,7 +88,7 @@ TEST_FUNC(pattern_cost_bounds,
 
     // Nesting past the parser's depth, and a request full of bounds, which
     // must not take long to refuse.
-    char *nested = test_pattern_repeat("", "(", PATTERN_MAX_DEPTH + 1, "a");
+    char *nested = test_pattern_repeat("", "(", unit_pattern_max_depth + 1, "a");
     held = test_pattern_within(nested, false);
     TEST_CHECK(held, true);
     free(nested);

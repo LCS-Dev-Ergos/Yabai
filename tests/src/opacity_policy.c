@@ -20,7 +20,7 @@ static void *opacity_test_receive(void *context)
         int16_t length = 0;
         char bytes[SA_SOCKET_BUFF_LEN];
         if (recv(client, &length, sizeof(length), MSG_WAITALL) == sizeof(length)
-            && length > 0 && length < sizeof(bytes)
+            && length > 0 && length < (int) sizeof(bytes)
             && recv(client, bytes, length, MSG_WAITALL) == length) {
             server->opcodes[i] = bytes[0];
             char response = i == 3 ? 'e' : 'k';

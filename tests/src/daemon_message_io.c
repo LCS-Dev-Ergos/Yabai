@@ -69,7 +69,7 @@ TEST_FUNC(daemon_message_bounded_read,
     // Connected, but nothing sent: the read gives up at its bound.
     TEST_CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0);
     uint64_t start = read_os_timer();
-    char *message = daemon_message_read(sockets[1], 100, &failure);
+    char *message = unit_daemon_message_read(sockets[1], 100, &failure);
     double elapsed = daemon_message_test_ms(start);
 
     TEST_CHECK(message == NULL, true);
@@ -90,7 +90,7 @@ TEST_FUNC(daemon_message_bounded_read,
     pthread_create(&thread, NULL, daemon_message_test_trickle, &peer);
 
     start = read_os_timer();
-    message = daemon_message_read(sockets[1], 150, &failure);
+    message = unit_daemon_message_read(sockets[1], 150, &failure);
     elapsed = daemon_message_test_ms(start);
 
     TEST_CHECK(message == NULL, true);
@@ -107,7 +107,7 @@ TEST_FUNC(daemon_message_bounded_read,
     ssize_t written = write(sockets[0], daemon_message_test_request, sizeof(daemon_message_test_request));
     TEST_CHECK(written == (ssize_t) sizeof(daemon_message_test_request), true);
 
-    message = daemon_message_read(sockets[1], 100, &failure);
+    message = unit_daemon_message_read(sockets[1], 100, &failure);
     TEST_CHECK(message != NULL, true);
     TEST_CHECK(failure == NULL, true);
     if (message) {
@@ -125,7 +125,7 @@ TEST_FUNC(daemon_message_bounded_read,
     close(sockets[0]);
 
     start = read_os_timer();
-    message = daemon_message_read(sockets[1], 1000, &failure);
+    message = unit_daemon_message_read(sockets[1], 1000, &failure);
     elapsed = daemon_message_test_ms(start);
 
     TEST_CHECK(message == NULL, true);
@@ -138,14 +138,14 @@ TEST_FUNC(daemon_message_bounded_read,
     struct { int length; const char *failure; } lengths[] = {
         { 0, FAILURE_MESSAGE "request is malformed\n" },
         { -5, FAILURE_MESSAGE "request is malformed\n" },
-        { DAEMON_MESSAGE_MAX_LENGTH + 1, FAILURE_MESSAGE "request is longer than 64 KiB\n" },
+        { unit_daemon_message_max_length + 1, FAILURE_MESSAGE "request is longer than 64 KiB\n" },
     };
     for (int i = 0; i < array_count(lengths); ++i) {
         TEST_CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0);
         written = write(sockets[0], &lengths[i].length, sizeof(int));
         TEST_CHECK(written == (ssize_t) sizeof(int), true);
 
-        message = daemon_message_read(sockets[1], 1000, &failure);
+        message = unit_daemon_message_read(sockets[1], 1000, &failure);
         TEST_CHECK(message == NULL, true);
         matches = daemon_message_test_failure(failure, lengths[i].failure);
         TEST_CHECK(matches, true);
@@ -168,7 +168,7 @@ TEST_FUNC(daemon_message_bounded_reply,
     // A client that never reads its reply costs the bound, not its lifetime.
     TEST_CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0);
     uint64_t start = read_os_timer();
-    bool sent = daemon_message_reply(sockets[1], reply, size, 100);
+    bool sent = unit_daemon_message_reply(sockets[1], reply, size, 100);
     double elapsed = daemon_message_test_ms(start);
 
     TEST_CHECK(sent, false);
@@ -179,7 +179,7 @@ TEST_FUNC(daemon_message_bounded_reply,
     // A client that has gone fails the reply without a signal.
     TEST_CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0);
     close(sockets[0]);
-    sent = daemon_message_reply(sockets[1], reply, 64, 100);
+    sent = unit_daemon_message_reply(sockets[1], reply, 64, 100);
     TEST_CHECK(sent, false);
     close(sockets[1]);
 
@@ -189,7 +189,7 @@ TEST_FUNC(daemon_message_bounded_reply,
     pthread_t thread;
     pthread_create(&thread, NULL, daemon_message_test_drain, &peer);
 
-    sent = daemon_message_reply(sockets[1], reply, size, 5000);
+    sent = unit_daemon_message_reply(sockets[1], reply, size, 5000);
     close(sockets[1]);
     pthread_join(thread, NULL);
 
@@ -212,9 +212,9 @@ TEST_FUNC(daemon_message_round_trip,
     TEST_CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0);
     ssize_t written = write(sockets[0], daemon_message_test_request, sizeof(daemon_message_test_request));
     TEST_CHECK(written == (ssize_t) sizeof(daemon_message_test_request), true);
-    g_message_loop.pending = 1;
+    *unit_message_loop_pending = 1;
     EVENT_HANDLER_DAEMON_MESSAGE(NULL, sockets[1]);
-    TEST_CHECK(g_message_loop.pending, 0);
+    TEST_CHECK(*unit_message_loop_pending, 0);
 
     char reply[64] = {0};
     char rest[4];
@@ -231,9 +231,9 @@ TEST_FUNC(daemon_message_round_trip,
     int malformed = 0;
     written = write(sockets[0], &malformed, sizeof(malformed));
     TEST_CHECK(written == (ssize_t) sizeof(malformed), true);
-    g_message_loop.pending = 1;
+    *unit_message_loop_pending = 1;
     EVENT_HANDLER_DAEMON_MESSAGE(NULL, sockets[1]);
-    TEST_CHECK(g_message_loop.pending, 0);
+    TEST_CHECK(*unit_message_loop_pending, 0);
 
     memset(reply, 0, sizeof(reply));
     count = (int) read(sockets[0], reply, sizeof(reply) - 1);
@@ -249,20 +249,20 @@ TEST_FUNC(daemon_message_round_trip,
 TEST_FUNC(daemon_message_busy,
 {
     int sockets[2];
-    int saved_pending = g_message_loop.pending;
+    int saved_pending = *unit_message_loop_pending;
 
     TEST_CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0);
-    g_message_loop.pending = MESSAGE_LOOP_MAX_PENDING - 1;
-    bool admitted = message_loop_admit(sockets[1]);
+    *unit_message_loop_pending = unit_message_loop_max_pending - 1;
+    bool admitted = unit_message_loop_admit(sockets[1]);
     TEST_CHECK(admitted, true);
-    TEST_CHECK(g_message_loop.pending, MESSAGE_LOOP_MAX_PENDING);
+    TEST_CHECK(*unit_message_loop_pending, unit_message_loop_max_pending);
     close(sockets[0]);
     close(sockets[1]);
 
     TEST_CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0);
-    admitted = message_loop_admit(sockets[1]);
+    admitted = unit_message_loop_admit(sockets[1]);
     TEST_CHECK(admitted, false);
-    TEST_CHECK(g_message_loop.pending, MESSAGE_LOOP_MAX_PENDING);
+    TEST_CHECK(*unit_message_loop_pending, unit_message_loop_max_pending);
     if (admitted) close(sockets[1]);
 
     char reply[64] = {0};
@@ -276,18 +276,18 @@ TEST_FUNC(daemon_message_busy,
 
     // A navigation request refused here leaves no group behind for later
     // presses to join.
-    while (g_space_navigation_queue.first) space_navigation_queue_claim(g_space_navigation_queue.first->owner);
+    unit_space_navigation_queue_clear();
     const char navigation[] = "space\0--navigate\0focus\0next\0";
     int size = (int) sizeof(navigation);
     TEST_CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0);
     TEST_CHECK(write(sockets[0], &size, sizeof(size)) == (ssize_t) sizeof(size), true);
     TEST_CHECK(write(sockets[0], navigation, sizeof(navigation)) == (ssize_t) sizeof(navigation), true);
-    admitted = message_loop_admit(sockets[1]);
+    admitted = unit_message_loop_admit(sockets[1]);
     TEST_CHECK(admitted, false);
-    TEST_CHECK(g_space_navigation_queue.first == NULL, true);
+    TEST_CHECK(unit_space_navigation_queue_is_empty(), true);
     close(sockets[0]);
 
-    g_message_loop.pending = saved_pending;
+    *unit_message_loop_pending = saved_pending;
 });
 
 // An admitted connection the event queue cannot take is answered with the
@@ -295,18 +295,18 @@ TEST_FUNC(daemon_message_busy,
 TEST_FUNC(daemon_message_queue_full,
 {
     struct event_loop loop = {0};
-    TEST_CHECK(event_loop_init(&loop), true);
+    TEST_CHECK(unit_event_loop_init(&loop), true);
     // A ring that cannot double any more: the next event is dropped.
     uint32_t saved_capacity = loop.queue.capacity;
     loop.queue.capacity = loop.queue.count = UINT32_MAX / 2 + 1;
 
     int sockets[2];
-    int saved_pending = g_message_loop.pending;
+    int saved_pending = *unit_message_loop_pending;
     TEST_CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0);
     fcntl(sockets[0], F_SETFL, O_NONBLOCK); // A connection left open must fail, not hang.
-    g_message_loop.pending = 1;
+    *unit_message_loop_pending = 1;
     event_loop_post(&loop, DAEMON_MESSAGE, NULL, sockets[1]);
-    TEST_CHECK(g_message_loop.pending, 0);
+    TEST_CHECK(*unit_message_loop_pending, 0);
 
     char reply[64] = {0};
     char rest[4];
@@ -328,5 +328,5 @@ TEST_FUNC(daemon_message_queue_full,
     free(loop.queue.events);
     pthread_mutex_destroy(&loop.queue.lock);
     dispatch_release(loop.semaphore);
-    g_message_loop.pending = saved_pending;
+    *unit_message_loop_pending = saved_pending;
 });

@@ -23,17 +23,16 @@ tools are defined in `tools/CMakeLists.txt` and land in `build/<preset>/tools`.
 policy lives in `cmake/YabaiTargets.cmake` as INTERFACE targets that each
 target links: warnings, sanitizers and framework lists.
 
-Every target compiles with `-Wall -Wextra`. `YABAI_WARNINGS_AS_ERRORS`, on in
-every preset and in CI, makes them errors on the targets that link
-`yabai_warnings`: `yabai`, `yabai-msg` and the tools. The payload, the loader,
-the tests and the fuzz targets link `yabai_warnings_pending` instead: their
-warnings are reported but not yet errors. A target moves to `yabai_warnings`
-once its warnings are fixed.
+Every target links `yabai_warnings`, which compiles it with `-Wall -Wextra`.
+`YABAI_WARNINGS_AS_ERRORS`, on in every preset and in CI, makes the warnings
+errors. The tests leave out `-Wunused-parameter`: a replacement takes the
+parameters of the function it stands for, used or not.
 
 ## CTest and Sanitizers
 
-- `yabai_tests` runs the core's unit tests against the unity build. A single
-  case runs with `build/debug/tests/yabai_tests <test-name>`; CTest runs all of
+- `yabai_tests` runs the core's unit tests, linked with the daemon's units (see
+  [Production Units in the Tests](#production-units-in-the-tests)). A single case
+  runs with `build/debug/tests/yabai_tests <test-name>`; CTest runs all of
   them. They do not run the daemon. They cover:
   - synthetic views: BSP insertion and removal, geometry, rotation, mirroring,
     balancing, equalizing, traversal and directional lookup; the Space layout
@@ -167,6 +166,24 @@ build/fade-display-probe
 Run it from an active desktop session on macOS 14+. It checks callback delivery,
 idle link disposal and recovery with its main run loop stalled. It does not
 measure rendered frames or validate execution inside Dock.
+
+## Production Units in the Tests
+
+`yabai_tests` and `fuzz_daemon_message` link the units of `YABAI_DAEMON_UNITS`,
+the list `yabai` itself is built from. No production source has a branch for the
+tests. Each file in `tests/src/units/` compiles one unit and exports the static
+functions and state the tests reach, declared in `tests/src/units.h` under a
+`unit_` prefix; a unit without such a file is linked as it is.
+
+What a test must not reach is replaced when the test executable is linked, for
+the whole executable:
+
+- a system function by defining it in the tests, since the linker prefers the
+  executable's own definition to a library's; `TEST_SYSTEM(name)` calls the
+  system's one for any other caller;
+- a function of the daemon by marking it `#pragma weak` in the unit's file under
+  `tests/src/units/` and defining it in the tests. Inside its own unit too, calls
+  then go to the test's definition.
 
 ## Signposts
 
@@ -396,13 +413,11 @@ python3 tools/check-area-headers.py
 ```
 
 The script uses Apple clang by default (`CLANG` overrides it). Payload and
-loader warnings fail the check on both arm64 and x86_64. The test manifest's
-arm64 findings keep their historical `tools/analyzer-baseline.txt` allowance;
-the production translation units use `tools/analyzer-units-baseline.txt`.
-Paths are normalized before comparison, and a new finding or increased count
-fails either check. The separate units can expose additional paths through
-header-only helpers and narrower analyzer context. Both baselines are
-allowances for known diagnostics, not proof that they are harmless.
+loader warnings fail the check on both arm64 and x86_64. The daemon's units are
+compared on arm64 with `tools/analyzer-baseline.txt`: paths are normalized, and
+a new finding or an increased count fails the check. A finding in a header-only
+helper counts once per unit that includes it. The baseline is an allowance for
+known diagnostics, not proof that they are harmless.
 
 Only run `tools/analyze.sh --update-baseline` after reviewing the diagnostics
 and the resulting diff. Do not refresh the baseline just to pass CI.

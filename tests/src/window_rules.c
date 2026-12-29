@@ -78,8 +78,8 @@ TEST_FUNC(window_tree_lookup_and_direction,
     view.root = &root;
     view.sid = 51;
 
-    table_init(&manager.window, 7, hash_wm, compare_wm);
-    table_init(&manager.managed_window, 7, hash_wm, compare_wm);
+    table_init(&manager.window, 7, unit_hash_wm, unit_compare_wm);
+    table_init(&manager.managed_window, 7, unit_hash_wm, unit_compare_wm);
     table_add(&manager.window, &first.id, &first);
     table_add(&manager.window, &second.id, &second);
     table_add(&manager.window, &third.id, &third);

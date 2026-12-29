@@ -1,49 +1,35 @@
-unsigned char __src_osax_payload[1];
-unsigned int __src_osax_payload_len;
-unsigned char __src_osax_loader[1];
-unsigned int __src_osax_loader_len;
+// Unit tests of the daemon, linked with its production units (units/). What the
+// tests must not reach is replaced at link time by a definition here or next to
+// the tests that use it: a system function because the linker prefers the
+// executable's own definition to a library's, a function of the daemon because
+// units/ marks its production definition weak.
+#define PROFILE 1
+#include "units.h"
+#include <dlfcn.h>
 
-#define YABAI_TEST_VIEW_GEOMETRY
-#define YABAI_TEST_DIRECTION_WINDOWS
-#define YABAI_TEST_RULE_EFFECTS
-#define YABAI_TEST_COMMAND_STATE
-#define YABAI_TEST_RESOURCE_LIFETIME
-#define YABAI_TEST_AX_OBSERVATION
-#import <ApplicationServices/ApplicationServices.h>
-static AXError test_ax_set_messaging_timeout(AXUIElementRef element, float timeout);
-static AXError test_ax_observer_create(pid_t pid, AXObserverCallback callback, AXObserverRef *observer);
-static AXError test_ax_observer_add_notification(AXObserverRef observer, AXUIElementRef element, CFStringRef notification, void *context);
-static AXError test_ax_observer_remove_notification(AXObserverRef observer, AXUIElementRef element, CFStringRef notification);
-static CFRunLoopSourceRef test_ax_observer_get_run_loop_source(AXObserverRef observer);
-struct process;
-static void test_ax_retry_dispatch(uint64_t delay, dispatch_block_t block);
-static struct process *test_ax_retry_find(ProcessSerialNumber *psn);
-static void test_ax_retry_post(struct process *process);
-#include "../../src/manifest.m"
+// The system's definition of a function replaced here.
+#define TEST_SYSTEM(name) ((__typeof__(name) *) dlsym(RTLD_NEXT, #name))
 
 static struct window test_command_window = { .id = 501 };
-static uint32_t test_command_active_display_id(void)
+uint32_t display_manager_active_display_id(void)
 {
     return 7;
 }
 
-static uint64_t test_command_active_space(void)
+uint64_t space_manager_active_space(void)
 {
     return 42;
 }
 
-static struct window *test_command_focused_window(struct window_manager *wm)
+struct window *window_manager_focused_window(struct window_manager *wm)
 {
-    (void)wm;
     return &test_command_window;
 }
 
 static uint32_t test_direction_window_order[8];
 static int test_direction_window_count;
-static uint32_t *test_direction_space_window_list(uint64_t sid, int *count, bool include_minimized)
+uint32_t *space_window_list(uint64_t sid, int *count, bool include_minimized)
 {
-    (void)sid;
-    (void)include_minimized;
     *count = test_direction_window_count;
     return test_direction_window_count ? test_direction_window_order : NULL;
 }
@@ -52,12 +38,8 @@ static int test_rule_floating_calls;
 static int test_rule_sticky_calls;
 static bool test_rule_last_float;
 static bool test_rule_last_sticky;
-static void test_rule_make_window_floating(struct space_manager *sm, struct window_manager *wm, struct window *window, bool should_float, bool force)
+void window_manager_make_window_floating(struct space_manager *sm, struct window_manager *wm, struct window *window, bool should_float, bool force)
 {
-    (void)sm;
-    (void)wm;
-    (void)window;
-    (void)force;
     test_rule_floating_calls++;
     test_rule_last_float = should_float;
     if (should_float) {
@@ -67,38 +49,31 @@ static void test_rule_make_window_floating(struct space_manager *sm, struct wind
     }
 }
 
-static void test_rule_make_window_sticky(struct space_manager *sm, struct window_manager *wm, struct window *window, bool should_sticky)
+void window_manager_make_window_sticky(struct space_manager *sm, struct window_manager *wm, struct window *window, bool should_sticky)
 {
-    (void)sm;
-    (void)wm;
-    (void)window;
     test_rule_sticky_calls++;
     test_rule_last_sticky = should_sticky;
 }
 
-static uint32_t test_view_space_display_id(uint64_t sid)
+uint32_t space_display_id(uint64_t sid)
 {
-    (void)sid;
     return 1;
 }
 
-static CGRect test_view_display_bounds_constrained(uint32_t did, bool ignore_external_bar)
+CGRect display_bounds_constrained(uint32_t did, bool ignore_external_bar)
 {
-    (void)did;
-    (void)ignore_external_bar;
     return CGRectMake(0, 0, 1000, 600);
 }
 
-static bool test_view_space_is_visible(uint64_t sid)
+bool space_is_visible(uint64_t sid)
 {
-    (void)sid;
     return false;
 }
 
 #define TEST_SIG(name) bool test_##name(void)
 typedef TEST_SIG(function);
 
-#define TEST_FUNC(name, ...) static TEST_SIG(name) { char *test_name = #name; bool result = true; __VA_ARGS__ return result; }
+#define TEST_FUNC(name, ...) static TEST_SIG(name) { __unused char *test_name = #name; bool result = true; __VA_ARGS__ return result; }
 #define TEST_CHECK(r, e) if ((r) != (e)) { printf("                   \e[1;33m%s\e[m\e[1;31m#%d %s == %s\e[m \e[1;31m(%d == %d)\e[m\n", test_name, __LINE__, #r, #e, r, e); result = false; }
 
 #include "area.c"

@@ -33,7 +33,7 @@ static TEST_SIG(signal_environment)
     size_t expected = strlen(first) + strlen(second);
 
     for (int i = 0; i < 200; ++i) {
-        if (pread(output, contents, sizeof(contents)-1, 0) == expected) break;
+        if (pread(output, contents, sizeof(contents)-1, 0) == (ssize_t) expected) break;
         usleep(5000);
     }
 

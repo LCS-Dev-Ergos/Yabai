@@ -1,5 +1,4 @@
 // Compiles message parsing, domain commands and dispatch as one unit.
-// The manifest retains this sequence for the test and fuzz harnesses.
 #include "../core_prelude.h"
 #include "message.c"
 #include "pattern.c"

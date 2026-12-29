@@ -1,6 +1,5 @@
 // Compiles event delivery, signals and mouse input together; handlers.m has
 // the handlers.
-// The manifest retains the legacy include sequence for tests and fuzzing.
 #include "../core_prelude.h"
 #include "mission_control.c"
 #include "event_queue.c"

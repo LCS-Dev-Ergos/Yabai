@@ -1,4 +1,19 @@
 #include "fixture.h"
+
+// A single activating step with the window fade, as before the schedule.
+static bool space_navigation_run(uint64_t current, uint64_t sid, bool move, float alpha, float duration)
+{
+    struct space_navigation_step step = {
+        .sid = sid,
+        .move = move,
+        .alpha = alpha,
+        .duration = duration,
+        .activate = true
+    };
+
+    return space_navigation_run_step(current, &step);
+}
+
 #include "raise.c"
 #include "steps.c"
 

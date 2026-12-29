@@ -1,5 +1,4 @@
 // Compiles the scripting-addition client as one daemon translation unit.
-// The manifest still includes these sources for isolated tests and fuzzing.
 #include <Cocoa/Cocoa.h>
 #include <Carbon/Carbon.h>
 #include <mach/mach_time.h>
