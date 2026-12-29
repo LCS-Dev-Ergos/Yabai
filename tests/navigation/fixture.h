@@ -94,9 +94,9 @@ static struct
 #include "../../src/navigation/step.h"
 #ifdef NAVIGATION_REAL_SCHEDULE
 #include "../../src/navigation/schedule.h"
-static enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
-                                                             bool activate, bool settle, float duration);
-static void space_navigation_schedule_after(uint64_t delay_ns);
+enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
+                                                      bool activate, bool settle, float duration);
+void space_navigation_schedule_after(uint64_t delay_ns);
 #endif
 #include "../../src/effects/window_fade.h"
 #include "stubs.h"

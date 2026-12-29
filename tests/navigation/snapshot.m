@@ -348,7 +348,7 @@ static void cancel_and_let_handler_run(dispatch_source_t source)
 // The reports of asynchronous captures: from the callback, and at the deadline.
 static int captured_reports, captured_token;
 
-static void space_navigation_snapshot_captured(int token)
+void space_navigation_snapshot_captured(int token)
 {
     __atomic_store_n(&captured_token, token, __ATOMIC_SEQ_CST);
     __atomic_add_fetch(&captured_reports, 1, __ATOMIC_SEQ_CST);
@@ -358,7 +358,7 @@ static void space_navigation_snapshot_captured(int token)
 // overlay, and the Reduce Transparency setting it asks the system.
 static struct { int navigation_fade_curve; int navigation_veil_blur; } g_window_manager;
 
-static bool space_navigation_reduce_transparency(void)
+bool space_navigation_reduce_transparency(void)
 {
     return reduce_transparency_on;
 }

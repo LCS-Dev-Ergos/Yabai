@@ -31,21 +31,21 @@ uint64_t space_manager_next_space(uint64_t sid) { return sid < 6 ? sid + 1 : 0; 
 uint64_t space_manager_prev_space(uint64_t sid) { return sid > 1 ? sid - 1 : 0; }
 uint64_t space_manager_cursor_space(void) { return current; }
 struct space_label *space_manager_get_space_for_label(struct space_manager *sm, char *label) { return NULL; }
-static void space_navigation_spaces_read(void) { }
-static void space_navigation_spaces_unload(void) { }
-static bool space_navigation_spaces_loaded(void) { return true; }
-static uint64_t space_navigation_spaces_at(int index) { return space_manager_mission_control_space(index); }
-static uint64_t space_navigation_spaces_offset(uint64_t sid, int steps) { return ((int)sid - 1 + steps + 600) % 6 + 1; }
-static uint64_t space_navigation_display_space(uint32_t did) { return current; }
-static uint64_t space_navigation_current_space(uint64_t sid) { return sid; }
-static double space_navigation_seconds_since_click(void) { return click_seconds; }
-static void space_navigation_step_cancel(void) { }
+void space_navigation_spaces_read(void) { }
+void space_navigation_spaces_unload(void) { }
+bool space_navigation_spaces_loaded(void) { return true; }
+uint64_t space_navigation_spaces_at(int index) { return space_manager_mission_control_space(index); }
+uint64_t space_navigation_spaces_offset(uint64_t sid, int steps) { return ((int)sid - 1 + steps + 600) % 6 + 1; }
+uint64_t space_navigation_display_space(uint32_t did) { return current; }
+uint64_t space_navigation_current_space(uint64_t sid) { return sid; }
+double space_navigation_seconds_since_click(void) { return click_seconds; }
+void space_navigation_step_cancel(void) { }
 void space_navigation_snapshot_cancel(void) { }
-static void space_navigation_forget(void) { }
-static void space_navigation_focus_cancel(void) { }
-static void space_navigation_step_skip_effect(void) { ++skips; }
-static bool space_navigation_step_replace_after_click(uint64_t input_time) { return false; }
-static enum space_navigation_result space_navigation_begin_step(uint64_t from, struct space_navigation_step *step)
+void space_navigation_forget(void) { }
+void space_navigation_focus_cancel(void) { }
+void space_navigation_step_skip_effect(void) { ++skips; }
+bool space_navigation_step_replace_after_click(uint64_t input_time) { return false; }
+enum space_navigation_result space_navigation_begin_step(uint64_t from, struct space_navigation_step *step)
 {
     assert(switches < 32);
     target[switches] = step->sid;
@@ -61,7 +61,7 @@ static int veil_runs;
 static bool run_failed;
 static bool last_run_veil, last_run_crossfade;
 static float last_run_duration;
-static bool space_navigation_run_step(uint64_t from, struct space_navigation_step *step)
+bool space_navigation_run_step(uint64_t from, struct space_navigation_step *step)
 {
     veil_runs += step->veil;
     last_run_veil = step->veil;

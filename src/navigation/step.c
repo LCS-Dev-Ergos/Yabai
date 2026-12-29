@@ -16,12 +16,12 @@ static struct
     uint64_t time;
 } space_navigation_anchor;
 
-static void space_navigation_forget(void)
+void space_navigation_forget(void)
 {
     space_navigation_anchor.sid = 0;
 }
 
-static double space_navigation_seconds_since_click(void)
+double space_navigation_seconds_since_click(void)
 {
     double left  = CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateHIDSystemState, kCGEventLeftMouseDown);
     double right = CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateHIDSystemState, kCGEventRightMouseDown);
@@ -32,7 +32,7 @@ static double space_navigation_seconds_since_click(void)
 
 // Past the anchor's lifetime, or after a click, the active display reflects where
 // the user works again.
-static uint64_t space_navigation_current_space(uint64_t active_sid)
+uint64_t space_navigation_current_space(uint64_t active_sid)
 {
     uint64_t sid = space_navigation_anchor.sid;
     if (!sid || sid == active_sid) return active_sid;
@@ -44,7 +44,7 @@ static uint64_t space_navigation_current_space(uint64_t active_sid)
     return sid;
 }
 
-static bool space_navigation_window(struct window *window)
+bool space_navigation_window(struct window *window)
 {
     return window && window_manager_is_window_eligible(window)
         && !window->application->is_hidden
@@ -52,7 +52,7 @@ static bool space_navigation_window(struct window *window)
         && !window_check_flag(window, WINDOW_STICKY);
 }
 
-static float space_navigation_opacity(struct window *window, uint32_t focused_id)
+float space_navigation_opacity(struct window *window, uint32_t focused_id)
 {
     if (window->opacity != 0.0f) return window->opacity;
     if (!g_window_manager.enable_window_opacity) return 1.0f;
@@ -379,7 +379,7 @@ static bool space_navigation_run_resolved(uint64_t current, struct space_navigat
     return space_navigation_switch_overlay(&plan, prepared);
 }
 
-static bool space_navigation_run_step(uint64_t current, struct space_navigation_step *step)
+bool space_navigation_run_step(uint64_t current, struct space_navigation_step *step)
 {
     space_navigation_resolve_effect(step);
     return space_navigation_run_resolved(current, step);
@@ -398,7 +398,7 @@ static struct
 // SPACE_NAVIGATION_PENDING; space_navigation_step_captured switches when the capture
 // comes back or its deadline passes, and reports the outcome to the schedule. Any
 // other step, a veil included, runs to its end here.
-static enum space_navigation_result space_navigation_begin_step(uint64_t current, struct space_navigation_step *step)
+enum space_navigation_result space_navigation_begin_step(uint64_t current, struct space_navigation_step *step)
 {
     space_navigation_resolve_effect(step);
 
@@ -477,7 +477,7 @@ void space_navigation_step_captured(int token)
 // Queue insertion has already preserved the new request. Retire the pending
 // presentation and perform the existing planned switch/focus/completion now. Moving
 // a window retains its effect and activation policy.
-static void space_navigation_step_skip_effect(void)
+void space_navigation_step_skip_effect(void)
 {
     if (!space_navigation_flight.active || space_navigation_flight.plan.move) return;
     int token = space_navigation_flight.token;
@@ -487,7 +487,7 @@ static void space_navigation_step_skip_effect(void)
 
 // The step in flight is abandoned: its capture, when it comes back, finds nothing to
 // switch, and the schedule is not told.
-static void space_navigation_step_cancel(void)
+void space_navigation_step_cancel(void)
 {
     space_navigation_flight.active = false;
 }
@@ -495,7 +495,7 @@ static void space_navigation_step_cancel(void)
 // A newer explicit focus request wins after a click, without finishing the
 // destination the click abandoned. The caller has already accepted the new input.
 // Mission Control, display animation and window moves keep their policy.
-static bool space_navigation_step_replace_after_click(uint64_t input_time)
+bool space_navigation_step_replace_after_click(uint64_t input_time)
 {
     if (!space_navigation_flight.active || space_navigation_flight.plan.move
         || !space_navigation_clicked_since(space_navigation_flight.capture_started)

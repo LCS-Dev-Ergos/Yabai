@@ -16,7 +16,7 @@ static uint64_t read_os_timer(void)
     return now;
 }
 
-static double space_navigation_seconds_since_click(void)
+double space_navigation_seconds_since_click(void)
 {
     return click_seconds;
 }
@@ -27,13 +27,13 @@ static double space_navigation_seconds_since_click(void)
 #include "../../src/navigation/step.h"
 
 // The schedule's host, defined below: the step that runs and the wake it asks for.
-static enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
-                                                             bool activate, bool settle, float duration);
-static void space_navigation_schedule_after(uint64_t delay_ns);
+enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
+                                                      bool activate, bool settle, float duration);
+void space_navigation_schedule_after(uint64_t delay_ns);
 
 // Schedule policy tests leave pending step behavior to captured_schedule.c.
-static void space_navigation_step_skip_effect(void) { }
-static bool space_navigation_step_replace_after_click(uint64_t input_time) { return false; }
+void space_navigation_step_skip_effect(void) { }
+bool space_navigation_step_replace_after_click(uint64_t input_time) { return false; }
 
 #include "../../src/navigation/schedule.c"
 
@@ -55,8 +55,8 @@ static uint64_t execute_delay;
 
 // The window each activating step activates, if any, as navigation reports it.
 // A pending step waits for its capture; the test ends it.
-static enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
-                                                             bool activate, bool settle, float duration)
+enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
+                                                      bool activate, bool settle, float duration)
 {
     assert(executed_count < 64);
     executed[executed_count++] = (__typeof__(executed[0])) { steps, request->sid, activate, settle, duration, now };
@@ -73,7 +73,7 @@ static enum space_navigation_result space_navigation_execute(struct space_naviga
 static uint64_t wakes[64];
 static int wake_count;
 
-static void space_navigation_schedule_after(uint64_t delay_ns)
+void space_navigation_schedule_after(uint64_t delay_ns)
 {
     assert(wake_count < 64);
     wakes[wake_count++] = now + delay_ns;

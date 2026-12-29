@@ -17,8 +17,8 @@
 // Calls: space_navigation_focus_schedule in command.c for the delay, and the
 // focus functions of window_manager.h.
 
-static void space_navigation_focus_cancel(void);
-static void space_navigation_focus_window(ProcessSerialNumber *psn, uint32_t window_id);
-static void space_navigation_raise_window(ProcessSerialNumber *psn, uint32_t window_id, AXUIElementRef ref);
+void space_navigation_focus_cancel(void);
+void space_navigation_focus_window(ProcessSerialNumber *psn, uint32_t window_id);
+void space_navigation_raise_window(ProcessSerialNumber *psn, uint32_t window_id, AXUIElementRef ref);
 
 #endif

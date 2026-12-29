@@ -18,10 +18,10 @@
 
 struct space_navigation_request;
 
-static enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
-                                                             bool activate, bool settle, float duration);
-static void space_navigation_schedule_after(uint64_t delay_ns);
-static void space_navigation_focus_schedule(int generation, uint64_t delay_ns);
-static void space_navigation_snapshot_captured(int token);
+enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
+                                                      bool activate, bool settle, float duration);
+void space_navigation_schedule_after(uint64_t delay_ns);
+void space_navigation_focus_schedule(int generation, uint64_t delay_ns);
+void space_navigation_snapshot_captured(int token);
 
 #endif

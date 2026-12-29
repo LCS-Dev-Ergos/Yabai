@@ -1,4 +1,4 @@
-static float space_navigation_frame_interval(uint32_t display)
+float space_navigation_frame_interval(uint32_t display)
 {
     CGDisplayModeRef mode = CGDisplayCopyDisplayMode(display);
     double refresh = mode ? CGDisplayModeGetRefreshRate(mode) : 0.0;
@@ -10,19 +10,19 @@ static float space_navigation_frame_interval(uint32_t display)
     return 1.0 / fmin(refresh, 240.0);
 }
 
-static bool space_navigation_reduce_motion(void)
+bool space_navigation_reduce_motion(void)
 {
     return [[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion];
 }
 
-static bool space_navigation_reduce_transparency(void)
+bool space_navigation_reduce_transparency(void)
 {
     return [[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceTransparency];
 }
 
 // The level the kernel reports to processes: 1 normal, 2 warning, 4 critical.
 // An unreadable level counts as no pressure.
-static bool space_navigation_memory_pressure(void)
+bool space_navigation_memory_pressure(void)
 {
     int level = 0;
     size_t size = sizeof(level);

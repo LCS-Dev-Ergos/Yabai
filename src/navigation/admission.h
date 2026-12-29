@@ -31,6 +31,6 @@ struct space_navigation_claim
     uint64_t time;     // Last ingress in this group; 0 when there is no metadata.
 };
 
-static struct space_navigation_claim space_navigation_queue_claimed(void);
+struct space_navigation_claim space_navigation_queue_claimed(void);
 
 #endif

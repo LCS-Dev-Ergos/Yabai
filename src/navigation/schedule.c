@@ -224,7 +224,7 @@ static bool space_navigation_schedule_enqueue(struct space_navigation_request *r
 // Queue first: the step already in flight must see all accepted input when
 // deciding whether to leave activation to the last step. A quick request
 // gives up only its optional snapshot; the planned switch still completes.
-static bool space_navigation_schedule_add(struct space_navigation_request *request, bool repeat)
+bool space_navigation_schedule_add(struct space_navigation_request *request, bool repeat)
 {
     bool accepted = space_navigation_schedule_enqueue(request, repeat);
     if (!accepted) return false;
@@ -305,7 +305,7 @@ static void space_navigation_schedule_settle(uint64_t now)
 }
 
 // Runs the next step when it is due, or asks to be woken when it will be.
-static void space_navigation_schedule_pump(void)
+void space_navigation_schedule_pump(void)
 {
     if (g_space_navigation_schedule.running) return;
 
@@ -363,7 +363,7 @@ static void space_navigation_schedule_pump(void)
 
 // The running step is about to activate. Steps queued behind it since it
 // started make it leave the activation to the last of them.
-static bool space_navigation_schedule_defers_activation(void)
+bool space_navigation_schedule_defers_activation(void)
 {
     if (!g_space_navigation_schedule.running || !g_space_navigation_schedule.count) return false;
 
@@ -373,7 +373,7 @@ static bool space_navigation_schedule_defers_activation(void)
 
 // The step the pump started has ended: at once, or once its capture came
 // back. A step abandoned by space_navigation_schedule_cancel never reports.
-static void space_navigation_schedule_completed(bool success)
+void space_navigation_schedule_completed(bool success)
 {
     if (!g_space_navigation_schedule.running) return;
     g_space_navigation_schedule.running = false;
@@ -411,7 +411,7 @@ void space_navigation_schedule_timer(void)
     space_navigation_schedule_pump();
 }
 
-static void space_navigation_schedule_activated(uint32_t window_id)
+void space_navigation_schedule_activated(uint32_t window_id)
 {
     os_signpost_event_emit(space_navigation_log(), OS_SIGNPOST_ID_EXCLUSIVE, "activated", "window %u", window_id);
     g_space_navigation_schedule.activated = window_id;
@@ -421,7 +421,7 @@ static void space_navigation_schedule_activated(uint32_t window_id)
 // Dock has accepted the effect. This is a time guard, not proof that the
 // compositor has presented its last frame. A refused effect clears the guard
 // when navigation falls back to an ordinary switch.
-static void space_navigation_schedule_switched(float duration)
+void space_navigation_schedule_switched(float duration)
 {
     g_space_navigation_schedule.effect_until = read_os_timer() + (uint64_t) (duration * 1e9);
 }
@@ -442,7 +442,7 @@ void space_navigation_schedule_focused(uint32_t window_id)
 
 // Another command abandons the queue and the step in flight; command
 // abandons that step itself.
-static void space_navigation_schedule_cancel(void)
+void space_navigation_schedule_cancel(void)
 {
     space_navigation_schedule_clear();
 
