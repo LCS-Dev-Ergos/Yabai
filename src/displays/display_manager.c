@@ -75,12 +75,6 @@ void display_manager_set_label_for_display(struct display_manager *dm, uint32_t 
     }));
 }
 
-CFStringRef display_manager_main_display_uuid(void)
-{
-    uint32_t did = display_manager_main_display_id();
-    return display_uuid(did);
-}
-
 uint32_t display_manager_main_display_id(void)
 {
     return CGMainDisplayID();

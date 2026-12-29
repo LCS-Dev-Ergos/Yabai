@@ -189,7 +189,11 @@ void view_clear(struct view *view)
         }
 
         insert_feedback_destroy(view->root);
+
+        // The analyzer loses the cleared links after memset, so they are explicit.
         memset(view->root, 0, sizeof(struct window_node));
+        view->root->left  = NULL;
+        view->root->right = NULL;
         view_update(view);
     }
 }
