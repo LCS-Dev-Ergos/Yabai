@@ -65,7 +65,7 @@ static bool application_batch_add_window(struct view *view, struct window *windo
     return true;
 }
 
-static EVENT_HANDLER(APPLICATION_LAUNCHED)
+EVENT_HANDLER(APPLICATION_LAUNCHED)
 {
     struct process *process = context;
     APP_LAUNCH_DIAG("begin", 0);
@@ -250,7 +250,7 @@ static EVENT_HANDLER(APPLICATION_LAUNCHED)
 #undef AX_RETRY_FIND
 #undef AX_RETRY_POST
 
-static EVENT_HANDLER(APPLICATION_TERMINATED)
+EVENT_HANDLER(APPLICATION_TERMINATED)
 {
     struct process *process = context;
     struct application *application = window_manager_find_application(&g_window_manager, process->pid);
@@ -344,7 +344,7 @@ out:
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-static EVENT_HANDLER(APPLICATION_FRONT_SWITCHED)
+EVENT_HANDLER(APPLICATION_FRONT_SWITCHED)
 {
     struct process *process = context;
     struct application *application = window_manager_find_application(&g_window_manager, process->pid);
@@ -394,7 +394,7 @@ static EVENT_HANDLER(APPLICATION_FRONT_SWITCHED)
 }
 #pragma clang diagnostic pop
 
-static EVENT_HANDLER(APPLICATION_VISIBLE)
+EVENT_HANDLER(APPLICATION_VISIBLE)
 {
     struct application *application = window_manager_find_application(&g_window_manager, (pid_t)(intptr_t) context);
     if (!application) return;
@@ -454,7 +454,7 @@ static EVENT_HANDLER(APPLICATION_VISIBLE)
     event_signal_push(SIGNAL_APPLICATION_VISIBLE, application);
 }
 
-static EVENT_HANDLER(APPLICATION_HIDDEN)
+EVENT_HANDLER(APPLICATION_HIDDEN)
 {
     struct application *application = window_manager_find_application(&g_window_manager, (pid_t)(intptr_t) context);
     if (!application) return;

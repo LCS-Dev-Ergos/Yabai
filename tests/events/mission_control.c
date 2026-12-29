@@ -10,7 +10,7 @@
 
 #include "../../src/events/macos_capabilities.h"
 
-#define EVENT_HANDLER(event_type) void EVENT_HANDLER_##event_type(void *context, int param1)
+#define EVENT_HANDLER(event_type) void EVENT_HANDLER_##event_type(void *context __unused, int param1 __unused)
 #define debug(...) ((void)0)
 
 enum event_type { MISSION_CONTROL_CHECK_FOR_EXIT = 1, MISSION_CONTROL_EXIT };

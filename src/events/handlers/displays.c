@@ -1,7 +1,7 @@
 // Display activation and configuration changes.
 // Runs on the event-loop thread.
 
-static EVENT_HANDLER(DISPLAY_CHANGED)
+EVENT_HANDLER(DISPLAY_CHANGED)
 {
     uint32_t new_did = display_manager_active_display_id();
     if (g_display_manager.current_display_id == new_did) {
@@ -53,7 +53,7 @@ static EVENT_HANDLER(DISPLAY_CHANGED)
     event_signal_push(SIGNAL_DISPLAY_CHANGED, NULL);
 }
 
-static EVENT_HANDLER(DISPLAY_ADDED)
+EVENT_HANDLER(DISPLAY_ADDED)
 {
     space_navigation_snapshot_cancel();
     uint32_t did = (uint32_t)(intptr_t) context;
@@ -63,7 +63,7 @@ static EVENT_HANDLER(DISPLAY_ADDED)
     event_signal_push(SIGNAL_DISPLAY_ADDED, context);
 }
 
-static EVENT_HANDLER(DISPLAY_REMOVED)
+EVENT_HANDLER(DISPLAY_REMOVED)
 {
     space_navigation_snapshot_cancel();
     uint32_t did = (uint32_t)(intptr_t) context;
@@ -73,7 +73,7 @@ static EVENT_HANDLER(DISPLAY_REMOVED)
     event_signal_push(SIGNAL_DISPLAY_REMOVED, context);
 }
 
-static EVENT_HANDLER(DISPLAY_MOVED)
+EVENT_HANDLER(DISPLAY_MOVED)
 {
     space_navigation_snapshot_cancel();
     uint32_t did = (uint32_t)(intptr_t) context;
@@ -82,7 +82,7 @@ static EVENT_HANDLER(DISPLAY_MOVED)
     event_signal_push(SIGNAL_DISPLAY_MOVED, context);
 }
 
-static EVENT_HANDLER(DISPLAY_RESIZED)
+EVENT_HANDLER(DISPLAY_RESIZED)
 {
     space_navigation_snapshot_cancel();
     uint32_t did = (uint32_t)(intptr_t) context;

@@ -1,6 +1,6 @@
 #include <crt_externs.h>
 
-static int event_signal_spawn(struct event_signal *es, char *command)
+int event_signal_spawn(struct event_signal *es, char *command)
 {
     posix_spawnattr_t attributes;
     int status = posix_spawnattr_init(&attributes);

@@ -133,7 +133,7 @@ bool event_signal_remove_by_index(int index);
 bool event_signal_remove(char *label);
 void event_signal_list(FILE *rsp);
 enum signal_type signal_type_from_string(const char *str);
-static int event_signal_spawn(struct event_signal *es, char *command);
+int event_signal_spawn(struct event_signal *es, char *command);
 
 extern struct signal *g_signal_event[SIGNAL_TYPE_COUNT];
 extern struct memory_pool g_signal_storage;

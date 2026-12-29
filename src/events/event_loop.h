@@ -4,15 +4,15 @@
 #include "../core_types.h"
 #include <dispatch/dispatch.h>
 
-// Area: event_queue.c, event_loop.c, handlers/*.c, window_focus_events.c
-// and event_loop_trace.c queue, dispatch and trace daemon events.
+// Area: event_queue.c, event_loop.c and event_loop_trace.c queue, dispatch and
+// trace daemon events; window_focus_events.c and handlers/*.c handle them.
 // Threads: producers post from the main, message and global-queue threads;
 // one event-loop thread consumes events and runs every handler.
 // State: g_event_loop and the shared pending-focus, gesture and Cmd-Tab flags.
 // Callers: callbacks, message acceptance, navigation timers and startup.
 // Calls: managers, signal dispatch, navigation and scripting addition.
 
-#define EVENT_HANDLER(event_type) void EVENT_HANDLER_##event_type(void *context, int param1)
+#define EVENT_HANDLER(event_type) void EVENT_HANDLER_##event_type(void *context __unused, int param1 __unused)
 
 #define EVENT_TYPE_LIST \
     EVENT_TYPE_ENTRY(APPLICATION_LAUNCHED) \
@@ -66,12 +66,21 @@ enum event_type
 #undef EVENT_TYPE_ENTRY
 };
 
+// Every type has a handler, in handlers/*.c.
+#define EVENT_TYPE_ENTRY(value) EVENT_HANDLER(value);
+EVENT_TYPE_LIST
+#undef EVENT_TYPE_ENTRY
+
 struct event
 {
     enum event_type type;
     int param1;
     void *context;
 };
+
+// Far more events than wait while the event loop keeps up; growing past it is
+// logged.
+#define EVENT_QUEUE_CAPACITY 4096
 
 // The events waiting for the event loop, oldest at `head`; see event_queue.c.
 struct event_queue
@@ -91,10 +100,10 @@ enum event_queue_result
     EVENT_QUEUE_FULL
 };
 
-static bool event_queue_init(struct event_queue *queue, uint32_t capacity);
-static enum event_queue_result event_queue_push(struct event_queue *queue, struct event event, bool merge,
-                                                struct event *replaced, uint32_t *capacity);
-static bool event_queue_pop(struct event_queue *queue, struct event *event);
+bool event_queue_init(struct event_queue *queue, uint32_t capacity);
+enum event_queue_result event_queue_push(struct event_queue *queue, struct event event, bool merge,
+                                         struct event *replaced, uint32_t *capacity);
+bool event_queue_pop(struct event_queue *queue, struct event *event);
 
 struct event_loop
 {
@@ -104,14 +113,13 @@ struct event_loop
     struct event_queue queue;
 };
 
-static bool event_loop_init(struct event_loop *event_loop);
 bool event_loop_begin(struct event_loop *event_loop);
 void event_loop_post(struct event_loop *event_loop, enum event_type type, void *context, int param1);
 struct window_manager;
 struct mouse_state;
 struct window;
 void update_window_notifications(void);
-static void window_did_receive_focus(struct window_manager *wm, struct mouse_state *ms, struct window *window);
+void window_did_receive_focus(struct window_manager *wm, struct mouse_state *ms, struct window *window);
 
 extern struct event_loop g_event_loop;
 

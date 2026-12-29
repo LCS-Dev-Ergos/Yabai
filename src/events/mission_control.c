@@ -32,14 +32,6 @@ CONNECTION_CALLBACK(connection_handler)
 }
 #pragma clang diagnostic pop
 
-static const char *mission_control_mode_str[] = {
-    [MISSION_CONTROL_MODE_INACTIVE]           = "inactive",
-    [MISSION_CONTROL_MODE_SHOW]               = "show",
-    [MISSION_CONTROL_MODE_SHOW_ALL_WINDOWS]   = "show-all-windows",
-    [MISSION_CONTROL_MODE_SHOW_FRONT_WINDOWS] = "show-front-windows",
-    [MISSION_CONTROL_MODE_SHOW_DESKTOP]       = "show-desktop"
-};
-
 static struct {
     AXUIElementRef ref;
     AXObserverRef observer_ref;

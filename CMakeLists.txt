@@ -73,6 +73,7 @@ add_executable(yabai
     ${SRC}/applications/applications.m
     ${SRC}/spaces/layout_unity.m
     ${SRC}/events/events.m
+    ${SRC}/events/handlers.m
     ${SRC}/ipc/ipc.m
     ${OSAX_OUT}/payload_bin.c
     ${OSAX_OUT}/loader_bin.c)
@@ -140,6 +141,7 @@ yabai_unity_sources(${SRC}/displays/displays.m yabai_unity yabai_unity_prelude 0
 yabai_unity_sources(${SRC}/applications/applications.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/spaces/layout_unity.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/events/events.m yabai_unity yabai_unity_prelude 0)
+yabai_unity_sources(${SRC}/events/handlers.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/ipc/ipc.m yabai_unity yabai_unity_prelude 0)
 yabai_unity_sources(${SRC}/osax/payload.m yabai_unity yabai_unity_prelude 0)
 set_property(SOURCE ${SRC}/osax/x64_payload.m APPEND PROPERTY COMPILE_OPTIONS -arch x86_64)

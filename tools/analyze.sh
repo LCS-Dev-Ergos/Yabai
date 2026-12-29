@@ -33,7 +33,7 @@ done
 # source path, message and checker, then counted per key.
 daemon_sources=(src/yabai_main.m src/misc/misc.m src/navigation/navigation_effects.m
     src/sa/sa_unity.m src/displays/displays.m src/applications/applications.m
-    src/spaces/layout_unity.m src/events/events.m src/ipc/ipc.m)
+    src/spaces/layout_unity.m src/events/events.m src/events/handlers.m src/ipc/ipc.m)
 collect_warnings() {
     for source in "$@"; do
         "$clang" "${flags[@]}" -arch arm64 -Xanalyzer -analyzer-opt-analyze-headers "$source" 2>&1

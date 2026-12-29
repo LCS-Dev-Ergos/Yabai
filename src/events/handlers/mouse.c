@@ -1,7 +1,7 @@
 // Mouse presses, drags, drops and focus-following moves.
 // Runs on the event-loop thread.
 
-static EVENT_HANDLER(MOUSE_DOWN)
+EVENT_HANDLER(MOUSE_DOWN)
 {
     space_navigation_snapshot_cancel();
     if (mission_control_is_active())                     goto out;
@@ -39,7 +39,7 @@ out:
     CFRelease(context);
 }
 
-static EVENT_HANDLER(MOUSE_UP)
+EVENT_HANDLER(MOUSE_UP)
 {
     if (mission_control_is_active()) goto out;
     if (!g_mouse_state.window)       goto res;
@@ -115,7 +115,7 @@ out:
     CFRelease(context);
 }
 
-static EVENT_HANDLER(MOUSE_DRAGGED)
+EVENT_HANDLER(MOUSE_DRAGGED)
 {
     if (mission_control_is_active()) goto out;
     if (!g_mouse_state.window)       goto out;
@@ -217,7 +217,7 @@ out:
     CFRelease(context);
 }
 
-static EVENT_HANDLER(MOUSE_MOVED)
+EVENT_HANDLER(MOUSE_MOVED)
 {
     if (g_window_manager.ffm_mode == FFM_DISABLED) goto out;
     if (mission_control_is_active())               goto out;

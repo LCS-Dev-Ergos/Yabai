@@ -75,7 +75,8 @@ src/sa/sa_unity.m                 scripting-addition client
 src/displays/displays.m           display facts and manager
 src/applications/applications.m   process table and AX applications
 src/spaces/layout_unity.m         Spaces, BSP views, windows and managers
-src/events/events.m               event loop, handlers, signals and mouse input
+src/events/events.m               event loop, signals and mouse input
+src/events/handlers.m             event handlers
 src/ipc/ipc.m                     message parser, seven domains and dispatch
 ```
 

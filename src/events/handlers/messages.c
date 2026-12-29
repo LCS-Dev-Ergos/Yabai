@@ -114,7 +114,7 @@ static bool daemon_message_reply(int sockfd, const char *bytes, size_t length, i
 
 // The reply is built in memory and written once the command has run, so the
 // command never waits on the client.
-static EVENT_HANDLER(DAEMON_MESSAGE)
+EVENT_HANDLER(DAEMON_MESSAGE)
 {
     TIME_FUNCTION;
 
@@ -147,20 +147,20 @@ static EVENT_HANDLER(DAEMON_MESSAGE)
 
 // The second half of a navigation's focus change between two windows of one
 // application, see navigation/activation.c.
-static EVENT_HANDLER(SPACE_NAVIGATION_FOCUS)
+EVENT_HANDLER(SPACE_NAVIGATION_FOCUS)
 {
     space_navigation_focus_resume(param1);
 }
 
 // The next step of queued navigation, see navigation/schedule.c.
-static EVENT_HANDLER(SPACE_NAVIGATION_DISPATCH)
+EVENT_HANDLER(SPACE_NAVIGATION_DISPATCH)
 {
     space_navigation_schedule_timer();
 }
 
 // A navigation step's snapshot came back or reached its deadline, see
 // navigation/step.c.
-static EVENT_HANDLER(SPACE_NAVIGATION_CAPTURED)
+EVENT_HANDLER(SPACE_NAVIGATION_CAPTURED)
 {
     space_navigation_step_captured(param1);
 }
