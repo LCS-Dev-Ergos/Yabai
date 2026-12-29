@@ -1,3 +1,6 @@
+struct signal *g_signal_event[SIGNAL_TYPE_COUNT];
+struct memory_pool g_signal_storage;
+
 static const char *mission_control_mode_str[] = {
     [MISSION_CONTROL_MODE_INACTIVE]           = "inactive",
     [MISSION_CONTROL_MODE_SHOW]               = "show",

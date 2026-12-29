@@ -1,6 +1,6 @@
 // Checks what each macOS version offers against sets written out one by one,
 // not derived from the table's ranges. The capabilities are set by one unit and
-// read by all the others: this unit stands for yabai.c and workspace.m, and
+// read by all the others: this unit stands for workspace.m, and
 // macos_capabilities_reader.m for any other unit.
 
 #include <assert.h>

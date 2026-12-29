@@ -3,6 +3,8 @@
 // application's windows enter them, and the manager's setup. Event loop,
 // like the rest of window_manager/ except the animation threads.
 
+struct window_manager g_window_manager;
+
 static TABLE_HASH_FUNC(hash_wm)
 {
     return *(uint32_t *) key;

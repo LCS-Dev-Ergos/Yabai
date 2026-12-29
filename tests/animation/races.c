@@ -98,9 +98,6 @@ static struct
     int window_animation_easing;
 } g_window_manager = { .window_animations_lock = PTHREAD_MUTEX_INITIALIZER };
 
-static double g_cv_host_clock_frequency = 1.0;
-static mach_port_t g_bs_port;
-
 static void *ts_alloc_list_memory(size_t size)
 {
     static char memory[4096];
@@ -246,6 +243,7 @@ static void reset(void)
     allocations_left = -1;
     link_context = NULL;
     g_bs_port = 1;
+    g_cv_host_clock_frequency = 1.0;
     g_window_manager.window_animation_duration = 1000.0f;
     g_window_manager.window_animation_easing = ease_linear_type;
 }

@@ -1,6 +1,9 @@
 #ifndef TIMER_H
 #define TIMER_H
 
+#include "clock.h"
+#include "macros.h"
+
 #if PROFILE >= 1
 #include <stdint.h>
 #include <stdio.h>
@@ -63,13 +66,13 @@ static inline uint64_t read_cpu_freq(void)
 #endif
 }
 
-static void profile_begin(void)
+static inline void profile_begin(void)
 {
     memset(&g_profiler, 0, sizeof(g_profiler));
     g_profiler.begin_tsc = read_cpu_timer();
 }
 
-static void profile_end_and_print(void)
+static inline void profile_end_and_print(void)
 {
     g_profiler.end_tsc = read_cpu_timer();
     uint64_t timer_freq = read_cpu_freq();

@@ -5,6 +5,9 @@
 // animation still in the table. It is never held across a request to Dock or
 // JankyBorders, which can take up to a second.
 
+double g_cv_host_clock_frequency;
+mach_port_t g_bs_port;
+
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wmissing-field-initializers"
 static inline void window_manager_notify_jankyborders(struct window_animation *animation_list, int animation_count, uint32_t event, bool skip, bool wait)

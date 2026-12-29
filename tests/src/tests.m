@@ -5,7 +5,44 @@
 // units/ marks its production definition weak.
 #define PROFILE 1
 #include "units.h"
+#include <assert.h>
+#include <bootstrap.h>
 #include <dlfcn.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <pthread.h>
+#include <regex.h>
+#include <signal.h>
+#include <spawn.h>
+#include <unistd.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
+#include <sys/wait.h>
+
+#include "../../src/displays/display.h"
+#include "../../src/displays/display_manager.h"
+#include "../../src/effects/snapshot.h"
+#include "../../src/events/event_signal.h"
+#include "../../src/events/mouse_handler.h"
+#include "../../src/misc/clock.h"
+#include "../../src/misc/config_file.h"
+#include "../../src/misc/image_alpha.h"
+#include "../../src/misc/log.h"
+#include "../../src/misc/macros.h"
+#include "../../src/misc/memory_pool.h"
+#include "../../src/misc/notify.h"
+#include "../../src/misc/process.h"
+#include "../../src/misc/sbuffer.h"
+#include "../../src/misc/text.h"
+#include "../../src/misc/timer.h"
+#include "../../src/misc/ts.h"
+#include "../../src/navigation/step.h"
+#include "../../src/sa/sa.h"
+#include "../../src/spaces/space.h"
+#include "../../src/spaces/space_manager.h"
+#include "../../src/windows/rule.h"
+#include "../../src/windows/window_manager.h"
 
 // The system's definition of a function replaced here.
 #define TEST_SYSTEM(name) ((__typeof__(name) *) dlsym(RTLD_NEXT, #name))

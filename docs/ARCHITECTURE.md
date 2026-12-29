@@ -61,14 +61,15 @@ identity.
 ## Build Structure
 
 The daemon is built from separate Objective-C translation units. Each includes
-`core_prelude.h` for platform and area interfaces, then its own sources.
-`core_types.h` supplies platform types to area headers, which also compile on
-their own (`tools/check-area-headers.py`).
+the headers it uses, which makes its dependencies on other areas visible, then
+its own sources. `core_types.h` supplies platform types to area headers. Every
+header compiles on its own and in any order (`tools/check-area-headers.py`).
 
 ```
-src/yabai_main.m                  global definitions and startup
-src/misc/misc.m                   notifications, configuration file, image alpha
-                                  and the launchd service
+src/yabai_main.m                  startup, options and the client
+src/misc/misc.m                   shared helpers: private symbols, temporary
+                                  storage, tables, notifications, configuration
+                                  file, image alpha and the launchd service
 src/navigation/navigation_effects.m
                                   navigation and display/window effects
 src/sa/sa_unity.m                 scripting-addition client
@@ -99,13 +100,11 @@ through `tests/src/units/`, which only adds what the tests reach inside them.
 commands from the production units and the Dock payload. The makefile builds the
 same daemon units as CMake.
 
-Shared helpers with external state or implementation have one definition:
-`yabai_main.m` emits the hashtable, temporary storage, memory-pool initializer
-and Mach-O symbol lookup, and `misc/misc.m` the helpers with sources of their
-own. The other headers in `misc/` hold inline functions of one topic each. The
-process, display, Space and
-window globals are defined in `yabai.c`; the defining file does not imply
-ownership after startup.
+Shared helpers with external state or an implementation have one definition,
+compiled by `misc/misc.m`. The other headers in `misc/` hold inline functions of
+one topic each. A global variable is defined by the module that owns it and
+declared in that module's header, see
+[State and Ownership](#state-and-ownership).
 
 The Dock payload is built separately (`src/osax/x64_payload.m` and
 `arm64_payload.m` hold the per-architecture lookups) and embedded in the daemon
@@ -225,30 +224,34 @@ Handlers taking more than 10 ms emit a signpost (category `events`,
 
 ## State and Ownership
 
-| State | Owner | Other access |
-| --- | --- | --- |
-| `g_window_manager` (windows, applications, focus, opacity, animation settings) | Startup initializes; event loop writes | Animation threads read their own contexts; `window_animations_table` is locked. |
-| `g_space_manager`, views and their BSP trees | Startup initializes; event loop writes | — |
-| `g_display_manager` | Startup initializes; event loop writes | The display reconfiguration callback only posts. |
-| `g_process_manager.process` (table) | Main thread | The event loop receives `struct process *` through events; main-queue retries look processes up on the main thread. |
-| `g_process_manager` frontmost-process and switch fields | Event loop | Main-thread process callbacks use the process table, not these fields. |
-| `g_mouse_state` | Settings: event loop; click flags: main-thread tap | The tap reads the configured `modifier` atomically. Drag and focus state belongs to the event loop. |
-| `g_event_loop` and its queue | Startup initializes; event loop consumes | Main, message and global-queue producers add events under the queue mutex. |
-| `g_signal_event`, `g_signal_storage` | Event loop | Subscriptions, pending actions and their memory. A signal that does not fit is dropped with a warning. |
-| `g_workspace_context` | Main-thread startup | Event handlers and process management use it to observe or unobserve applications. |
-| `g_mission_control_mode` | Event loop | Main-thread callbacks only post Mission Control events. |
-| `g_cv_host_clock_frequency` | Startup | Animation threads and event-loop window operations read it. |
-| `g_layer_*_window_level`, `g_connection`, `g_bs_port`, `g_pid` | Startup | Read only. |
-| `g_event_bytes` | Startup allocates; event loop writes | Window-focus operations reuse this buffer. |
-| `g_sa_socket_file` | Startup and scripting-addition load | Event-loop commands and animation threads read it. |
-| `g_socket_file`, `g_config_file`, `g_lock_file` | Startup/client option parsing | Used during initialization and command acceptance. |
-| `g_verbose` | Option parsing and the config command | Other threads load it atomically. |
-| `g_space_navigation_queue` | Message loop and event loop | Mutex. |
-| `g_space_navigation_schedule`, `_focus`, `_anchor`, `_spaces` | Event loop | Timers only post events. |
-| Snapshot (`space_snapshot_active`, recent Spaces) | Event loop creates and cancels | Alpha timer on a global queue, under `space_snapshot_lock`; the timer's cancel handler frees the snapshot without the lock. |
-| Capture bookkeeping (`space_snapshot_captures`) | Event loop begins | ScreenCaptureKit completion ends it; own mutex, reference-counted capture. |
-| Capture a step waits for (`space_snapshot_pending`, `space_navigation_flight`) | Event loop | ScreenCaptureKit completion and the deadline timer only post `SPACE_NAVIGATION_CAPTURED`; the image is handed over through the capture's semaphore. |
-| `__pending_window_focus_id` | Event loop | Atomic. |
+| State | Defined in | Thread that owns it | Other access |
+| --- | --- | --- | --- |
+| `g_window_manager` (windows, applications, focus, opacity, animation settings) | `windows/window_manager/tables.c` | Startup initializes; event loop writes | Animation threads read their own contexts; `window_animations_table` is locked. |
+| `g_space_manager`, views and their BSP trees | `spaces/space_manager/state.c` | Startup initializes; event loop writes | — |
+| `g_display_manager` | `displays/display_manager.c` | Startup initializes; event loop writes | The display reconfiguration callback only posts. |
+| `g_process_manager.process` (table) | `applications/process_manager.c` | Main thread | The event loop receives `struct process *` through events; main-queue retries look processes up on the main thread. |
+| `g_process_manager` frontmost-process and switch fields | `applications/process_manager.c` | Event loop | Main-thread process callbacks use the process table, not these fields. |
+| `g_mouse_state` | `events/mouse_handler.c` | Settings: event loop; click flags: main-thread tap | The tap reads the configured `modifier` atomically. Drag and focus state belongs to the event loop. |
+| `g_event_loop` and its queue | `events/event_loop.c` | Startup initializes; event loop consumes | Main, message and global-queue producers add events under the queue mutex. |
+| `g_signal_event`, `g_signal_storage` | `events/event_signal.c` | Event loop | Subscriptions, pending actions and their memory. A signal that does not fit is dropped with a warning. |
+| `g_workspace_context` | `events/workspace.m` | Main-thread startup | Event handlers and process management use it to observe or unobserve applications. |
+| `g_mission_control_mode` | `events/mission_control.c` | Event loop | Main-thread callbacks only post Mission Control events. |
+| `g_cv_host_clock_frequency` | `windows/window_manager/animation.c` | Startup | Animation threads and event-loop window operations read it. |
+| `g_layer_*_window_level` | `windows/window/identity.c` | Startup | Read only. |
+| `g_bs_port` | `windows/window_manager/animation.c` | Startup | Read only. |
+| `g_connection` and the SkyLight functions looked up by name | `misc/extern.c` | Startup | Read only. |
+| `g_macos_capabilities` | `events/workspace.m` | Startup | Read only, through `macos_has`. |
+| `g_temp_storage` | `misc/ts.c` | Event loop, reset after each event | Allocation is atomic. |
+| `g_event_bytes` | `windows/window_manager/focus.c` | Startup allocates; event loop writes | Window-focus operations reuse this buffer. |
+| `g_sa_socket_file` | `sa/sa_request.c` | Startup and scripting-addition load | Event-loop commands and animation threads read it. |
+| `g_socket_file`, `g_config_file`, `g_lock_file` | `yabai.c`, private | Startup/client option parsing | Used during initialization and command acceptance. |
+| `g_verbose` | `misc/log.c` | Option parsing and the config command | Other threads load it atomically. |
+| `g_space_navigation_queue` | `navigation/admission.c`, private | Message loop and event loop | Mutex. |
+| `g_space_navigation_schedule`, `_focus`, `_spaces`, `space_navigation_anchor` | `navigation/schedule.c`, `activation.c`, `topology.c`, `step.c`, private | Event loop | Timers only post events. |
+| Snapshot (`space_snapshot_active`, recent Spaces) | `effects/snapshot.m`, private | Event loop creates and cancels | Alpha timer on a global queue, under `space_snapshot_lock`; the timer's cancel handler frees the snapshot without the lock. |
+| Capture bookkeeping (`space_snapshot_captures`) | `effects/snapshot_capture.m`, private | Event loop begins | ScreenCaptureKit completion ends it; own mutex, reference-counted capture. |
+| Capture a step waits for (`space_snapshot_pending`, `space_navigation_flight`) | `effects/snapshot.m`, `navigation/step.c`, private | Event loop | ScreenCaptureKit completion and the deadline timer only post `SPACE_NAVIGATION_CAPTURED`; the image is handed over through the capture's semaphore. |
+| `__pending_window_focus_id` | `events/event_loop.c` | Event loop | Atomic. |
 
 ## Upstream Subsystems
 

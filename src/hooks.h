@@ -2,6 +2,9 @@
 #define HOOKS_H
 
 #include "core_types.h"
+#include "events/event_loop.h"
+
+struct application;
 
 // Where the window manager's core calls the navigation, effects and focus
 // modules, grouped by the file and handler that calls: the event handlers,

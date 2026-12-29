@@ -45,7 +45,7 @@ enum macos_capability
     MACOS_CAPABILITY_COUNT
 };
 
-// Defined in yabai.c and shared by every unit.
+// Set at startup by workspace.m, which defines it.
 extern uint32_t g_macos_capabilities;
 
 static inline uint32_t macos_capabilities_of(long major)

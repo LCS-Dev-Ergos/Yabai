@@ -1,6 +1,8 @@
 // Focus: activating and raising windows, the focused application and window,
 // focus follows mouse and mouse follows focus.
 
+uint8_t *g_event_bytes;
+
 void window_manager_set_focus_follows_mouse(struct window_manager *wm, enum ffm_mode mode)
 {
     mouse_handler_end(&g_mouse_state);

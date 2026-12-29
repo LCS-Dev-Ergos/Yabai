@@ -1,3 +1,5 @@
+enum mission_control_mode g_mission_control_mode;
+
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-parameter"
 CONNECTION_CALLBACK(connection_handler)

@@ -1,6 +1,45 @@
 // Compiles event delivery, signals and mouse input together; handlers.m has
 // the handlers.
-#include "../core_prelude.h"
+#include <Cocoa/Cocoa.h>
+#include <Carbon/Carbon.h>
+#include <fcntl.h>
+#include <pthread.h>
+#include <regex.h>
+#include <signal.h>
+#include <spawn.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "../applications/application.h"
+#include "../applications/process_manager.h"
+#include "../displays/display_manager.h"
+#include "event_loop.h"
+#include "event_signal.h"
+#include "macos_capabilities.h"
+#include "mission_control.h"
+#include "mouse_handler.h"
+#include "workspace.h"
+#include "../hooks.h"
+#include "../ipc/message.h"
+#include "../misc/clock.h"
+#include "../misc/extern.h"
+#include "../misc/geometry.h"
+#include "../misc/log.h"
+#include "../misc/macros.h"
+#include "../misc/memory_pool.h"
+#include "../misc/sbuffer.h"
+#include "../misc/text.h"
+#include "../misc/timer.h"
+#include "../misc/ts.h"
+#include "../sa/sa.h"
+#include "../spaces/space_manager.h"
+#include "../spaces/view.h"
+#include "../windows/window.h"
+#include "../windows/window_manager.h"
+
 #include "mission_control.c"
 #include "event_queue.c"
 #include "event_loop.c"

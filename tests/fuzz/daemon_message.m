@@ -10,6 +10,15 @@
 #include "../src/units.h"
 
 #include <fcntl.h>
+#include <unistd.h>
+#include <sys/socket.h>
+
+#include "../../src/events/event_signal.h"
+#include "../../src/misc/macros.h"
+#include "../../src/misc/sbuffer.h"
+#include "../../src/misc/ts.h"
+#include "../../src/windows/rule.h"
+#include "../../src/windows/window_manager.h"
 
 // Rules and signals, patterns included: pattern.c refuses any whose
 // compilation would cost more than a literal as long as a request. Rules that
