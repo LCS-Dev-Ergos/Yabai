@@ -198,8 +198,9 @@ has not been run under ThreadSanitizer.
 
 `window_animations_lock` guards what animation threads share with the event
 loop: the animation table, each animation's `skip` and the proxy of an animation
-still in the table. It is never held across a request to Dock or JankyBorders,
-which can take up to a second. When an animation cannot be set up, its windows
+still in the table. It is never held across a request to Dock, which can take up
+to a second, or to JankyBorders, which is given up after 100 ms for each message
+its full queue does not accept. When an animation cannot be set up, its windows
 go straight to their frames.
 
 ### Dock Payload

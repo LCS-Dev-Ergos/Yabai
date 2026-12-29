@@ -32,7 +32,9 @@ static inline void socket_close(int sockfd)
     close(sockfd);
 }
 
-static inline void mach_send(mach_port_t port, void *data, uint32_t size)
+// Gives up after `timeout_ms` when the receiver's queue is full: without a limit,
+// a receiver that no longer reads would hold the caller for good.
+static inline bool mach_send(mach_port_t port, void *data, uint32_t size, mach_msg_timeout_t timeout_ms)
 {
     struct {
         mach_msg_header_t header;
@@ -50,7 +52,12 @@ static inline void mach_send(mach_port_t port, void *data, uint32_t size)
     msg.descriptor.deallocate   = false;
     msg.descriptor.type         = MACH_MSG_OOL_DESCRIPTOR;
 
-    mach_msg(&msg.header, MACH_SEND_MSG, sizeof(msg), 0, 0, 0, 0);
+    mach_msg_return_t result = mach_msg(&msg.header, MACH_SEND_MSG | MACH_SEND_TIMEOUT, sizeof(msg), 0, 0, timeout_ms, 0);
+
+    // The kernel hands an unsent message back with a send right and a mapping of
+    // its own, which are the caller's to release.
+    if (result == MACH_SEND_TIMED_OUT) mach_msg_destroy(&msg.header);
+    return result == MACH_MSG_SUCCESS;
 }
 
 #endif

@@ -1,8 +1,9 @@
 // Window animations, see src/windows/window_manager/animation.c, with SkyLight,
 // Dock, JankyBorders and the display link simulated: no request to Dock or
-// JankyBorders holds the animation lock, a replaced animation's frames race
-// with nothing (run under thread-sanitize), an unknown easing is linear, and
-// an animation that cannot be set up moves its windows directly.
+// JankyBorders holds the animation lock, a JankyBorders that stops reading does
+// not stop an animation, a replaced animation's frames race with nothing (run
+// under thread-sanitize), an unknown easing is linear, and an animation that
+// cannot be set up moves its windows directly.
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <CoreVideo/CoreVideo.h>
@@ -14,6 +15,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+
+#include "../../src/misc/transport.h"
 
 #define TIME_BODY(label, c) c
 #define TIME_FUNCTION
@@ -100,9 +104,13 @@ static struct
 
 static void *ts_alloc_list_memory(size_t size)
 {
-    static char memory[4096];
-    assert(size <= sizeof(memory));
-    return memory;
+    static _Alignas(16) char memory[8192];
+    static size_t used;
+    size = (size + 15) & ~(size_t) 15;
+    assert(size <= sizeof(memory) / 4);
+    if (used + size > sizeof(memory)) used = 0;
+    used += size;
+    return memory + used - size;
 }
 #define ts_alloc_list(type, count) ((type *) ts_alloc_list_memory(sizeof(type) * (count)))
 
@@ -130,12 +138,35 @@ static void expect_lock_free(void)
     assert(!holding_lock);
 }
 
-static kern_return_t test_bootstrap_look_up(mach_port_t *port) { *port = 1; return KERN_SUCCESS; }
-static void test_mach_send(void) { ++requests; }
+// JankyBorders: the port it listens on, or none, which refuses each message at
+// once. A lookup returns one more send right. The messages sent to it since the
+// last reset are kept as the event and the first window of each.
+static mach_port_t borders_port;
+static struct { uint32_t event, count, wid; } notifications[8];
+static int notification_count;
+
+static kern_return_t test_bootstrap_look_up(mach_port_t *port)
+{
+    *port = borders_port;
+    if (!borders_port) return KERN_SUCCESS;
+    return mach_port_insert_right(mach_task_self(), borders_port, borders_port, MACH_MSG_TYPE_MAKE_SEND);
+}
+
+static void test_mach_send(mach_port_t port, uint32_t *data, uint32_t size, mach_msg_timeout_t timeout_ms)
+{
+    expect_lock_free();
+    if (notification_count < 8) {
+        notifications[notification_count].event = data[0];
+        notifications[notification_count].count = data[1];
+        notifications[notification_count].wid   = data[2 + 512];
+    }
+    ++notification_count;
+    mach_send(port, data, size, timeout_ms);
+}
+
 static void test_usleep(void) { expect_lock_free(); }
 #define bootstrap_look_up(bootstrap, name, port) test_bootstrap_look_up(port)
-#define mach_send(port, data, size) test_mach_send()
-#define mach_port_deallocate(task, port) KERN_SUCCESS
+#define mach_send(port, data, size, timeout_ms) test_mach_send(port, (uint32_t *) (data), size, timeout_ms)
 #define usleep(usec) test_usleep()
 
 static int swaps_in, swaps_out;
@@ -238,7 +269,7 @@ static void frame(void *context, double t)
 
 static void reset(void)
 {
-    requests = swaps_in = swaps_out = frame_writes = 0;
+    requests = swaps_in = swaps_out = frame_writes = notification_count = 0;
     fail_connection = fail_link = false;
     allocations_left = -1;
     link_context = NULL;
@@ -262,6 +293,79 @@ static void test_finish_without_lock(void)
     assert(!table_find(&g_window_manager.window_animations_table, &windows[0].id));
     assert(!table_find(&g_window_manager.window_animations_table, &windows[1].id));
     assert(connections == 0 && links == 0);
+}
+
+// Replacing an animation tells JankyBorders of the new proxies, then of the old
+// ones, without the lock.
+static void test_replace_without_lock(void)
+{
+    reset();
+    struct window_capture first[2] = { captures(0, 400), captures(1, 500) };
+    window_manager_animate_window_list(first, 2);
+    void *replaced = link_context;
+    assert(notification_count == 1);
+
+    struct window_capture second[2] = { captures(0, 600), captures(1, 700) };
+    window_manager_animate_window_list(second, 2);
+    assert(notification_count == 4);
+    assert(notifications[1].event == 1325 && notifications[1].count == 2 && notifications[1].wid == 1);
+    assert(notifications[2].event == 1326 && notifications[2].count == 2 && notifications[2].wid == 1);
+    assert(notifications[3].event == 1325 && notifications[3].count == 2 && notifications[3].wid == 1);
+
+    frame(replaced, 1.0);
+    frame(link_context, 1.0);
+    assert(connections == 0 && links == 0);
+}
+
+static double seconds(void)
+{
+    return clock_gettime_nsec_np(CLOCK_MONOTONIC) / 1e9;
+}
+
+static uint64_t virtual_size(void)
+{
+    struct mach_task_basic_info info;
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    assert(task_info(mach_task_self(), MACH_TASK_BASIC_INFO, (task_info_t) &info, &count) == KERN_SUCCESS);
+    return info.virtual_size;
+}
+
+// A JankyBorders that stopped reading, with a full queue, delays an animation
+// and its replacement by a bounded time and leaves nothing behind.
+static void test_blocked_borders(void)
+{
+    reset();
+    mach_port_t port;
+    mach_port_limits_t limits = { .mpl_qlimit = 1 };
+    assert(mach_port_allocate(mach_task_self(), MACH_PORT_RIGHT_RECEIVE, &port) == KERN_SUCCESS);
+    assert(mach_port_set_attributes(mach_task_self(), port, MACH_PORT_LIMITS_INFO, (mach_port_info_t) &limits, MACH_PORT_LIMITS_INFO_COUNT) == KERN_SUCCESS);
+    borders_port = port;
+
+    double started = seconds();
+    struct window_capture first[1] = { captures(0, 400) };
+    window_manager_animate_window_list(first, 1);
+    void *replaced = link_context;
+    struct window_capture second[1] = { captures(0, 600) };
+    window_manager_animate_window_list(second, 1);
+    frame(replaced, 1.0);
+    frame(link_context, 1.0);
+    assert(notification_count > 4 && seconds() - started < 5.0);
+    assert(frame_writes == 6 && swaps_out == 2 && connections == 0 && links == 0);
+
+    // Messages given up on: 1000 of at least a page each, were they kept.
+    mach_port_t send;
+    static uint32_t data[1026];
+    assert(test_bootstrap_look_up(&send) == KERN_SUCCESS);
+    uint64_t size = virtual_size();
+    for (int i = 0; i < 1000; ++i) assert(!(mach_send)(send, data, sizeof(data), 1));
+    assert(virtual_size() < size + (8 << 20));
+    mach_port_deallocate(mach_task_self(), send);
+
+    mach_port_urefs_t rights = 0;
+    assert(mach_port_get_refs(mach_task_self(), port, MACH_PORT_RIGHT_SEND, &rights) == KERN_SUCCESS && rights == 0);
+
+    borders_port = MACH_PORT_NULL;
+    mach_port_mod_refs(mach_task_self(), port, MACH_PORT_RIGHT_RECEIVE, -1);
 }
 
 // An easing outside the list moves linearly instead of by an undefined amount.
@@ -341,11 +445,16 @@ static void test_replace_while_playing(void)
 
 int main(void)
 {
+    // Ends a run in which a message to JankyBorders never returns.
+    alarm(60);
+
     test_finish_without_lock();
+    test_replace_without_lock();
+    test_blocked_borders();
     test_unknown_easing();
     test_setup_failure();
     test_replace_while_playing();
 
-    puts("animation: lock-free requests, easing, setup failure and replacement passed");
+    puts("animation: lock-free requests, blocked JankyBorders, easing, setup failure and replacement passed");
     return 0;
 }
