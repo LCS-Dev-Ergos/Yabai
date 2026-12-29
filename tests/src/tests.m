@@ -163,6 +163,7 @@ typedef TEST_SIG(function);
     TEST_ENTRY(display_area_is_in_direction)                   \
     TEST_ENTRY(closest_display_in_direction)                  \
     TEST_ENTRY(view_tree_insert_and_remove)                   \
+    TEST_ENTRY(view_tree_warp_captures_once)                  \
     TEST_ENTRY(view_tree_split_preferences)                   \
     TEST_ENTRY(view_tree_rotation_and_mirror)                 \
     TEST_ENTRY(view_tree_balance_and_equalize)                \
