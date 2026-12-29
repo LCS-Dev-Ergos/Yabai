@@ -208,7 +208,11 @@ static inline bool yabai_socket_peer_is_trusted_cached(int fd, uid_t owner, SecR
         *trusted = (struct yabai_socket_trusted_code) { .requirement = requirement };
     }
 
-    audit_token_t token = {0}; // Never filled in an unsigned local build.
+#if YABAI_ALLOW_UNSIGNED_LOCAL
+    audit_token_t token = {0}; // Never filled in this build.
+#else
+    audit_token_t token;
+#endif
     socklen_t size = sizeof(token);
     unsigned char cdhash[YABAI_CDHASH_SIZE];
     bool hashed = !YABAI_ALLOW_UNSIGNED_LOCAL && requirement &&
