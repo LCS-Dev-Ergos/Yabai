@@ -39,7 +39,7 @@ static bool space_navigation_spaces_number(CFTypeRef dictionary, CFStringRef key
 
 // Reads a SLSCopyManagedDisplaySpaces reply. Anything unexpected leaves the
 // snapshot unloaded, so that every lookup asks WindowServer instead.
-static void space_navigation_spaces_load(CFArrayRef displays)
+void space_navigation_spaces_load(CFArrayRef displays)
 {
     g_space_navigation_spaces.loaded = false;
     g_space_navigation_spaces.count = 0;
@@ -85,26 +85,26 @@ static void space_navigation_spaces_load(CFArrayRef displays)
 }
 
 // Takes the snapshot for one request or queued step.
-static void space_navigation_spaces_read(void)
+void space_navigation_spaces_read(void)
 {
     CFArrayRef displays = SLSCopyManagedDisplaySpaces(g_connection);
     space_navigation_spaces_load(displays);
     if (displays) CFRelease(displays);
 }
 
-static bool space_navigation_spaces_loaded(void)
+bool space_navigation_spaces_loaded(void)
 {
     return g_space_navigation_spaces.loaded;
 }
 
 // Ends the request's snapshot; later lookups ask WindowServer.
-static void space_navigation_spaces_unload(void)
+void space_navigation_spaces_unload(void)
 {
     g_space_navigation_spaces.loaded = false;
 }
 
 // The 1-based mission-control index of sid, or 0.
-static int space_navigation_spaces_index(uint64_t sid)
+int space_navigation_spaces_index(uint64_t sid)
 {
     for (int i = 0; g_space_navigation_spaces.loaded && i < g_space_navigation_spaces.count; ++i) {
         if (g_space_navigation_spaces.sid[i] == sid) return i + 1;
@@ -113,7 +113,7 @@ static int space_navigation_spaces_index(uint64_t sid)
     return 0;
 }
 
-static uint64_t space_navigation_spaces_at(int index)
+uint64_t space_navigation_spaces_at(int index)
 {
     if (!g_space_navigation_spaces.loaded) return space_manager_mission_control_space(index);
     if (index < 1 || index > g_space_navigation_spaces.count) return 0;
@@ -123,7 +123,7 @@ static uint64_t space_navigation_spaces_at(int index)
 
 // The space `steps` places after the space at `index` (1-based) of `count`,
 // wrapping around at both ends.
-static int space_navigation_step_index(int index, int count, int steps)
+int space_navigation_step_index(int index, int count, int steps)
 {
     int result = (index - 1 + steps) % count;
     if (result < 0) result += count;
@@ -133,7 +133,7 @@ static int space_navigation_step_index(int index, int count, int steps)
 
 // The Desktop `steps` places after sid in mission-control order, wrapping,
 // or 0 when the snapshot does not know sid.
-static uint64_t space_navigation_spaces_offset(uint64_t sid, int steps)
+uint64_t space_navigation_spaces_offset(uint64_t sid, int steps)
 {
     int index = space_navigation_spaces_index(sid);
     if (!index) return 0;
@@ -142,7 +142,7 @@ static uint64_t space_navigation_spaces_offset(uint64_t sid, int steps)
     return space_navigation_spaces_at(space_navigation_step_index(index, count, steps));
 }
 
-static uint32_t space_navigation_space_display(uint64_t sid)
+uint32_t space_navigation_space_display(uint64_t sid)
 {
     int index = space_navigation_spaces_index(sid);
     if (!index || !g_space_navigation_spaces.display[index - 1]) return space_display_id(sid);
@@ -150,7 +150,7 @@ static uint32_t space_navigation_space_display(uint64_t sid)
     return g_space_navigation_spaces.display[index - 1];
 }
 
-static uint64_t space_navigation_display_space(uint32_t did)
+uint64_t space_navigation_display_space(uint32_t did)
 {
     for (int i = 0; g_space_navigation_spaces.loaded && i < g_space_navigation_spaces.display_count; ++i) {
         if (g_space_navigation_spaces.display_id[i] == did && g_space_navigation_spaces.current[i]) {
@@ -161,13 +161,13 @@ static uint64_t space_navigation_display_space(uint32_t did)
     return display_space_id(did);
 }
 
-static bool space_navigation_space_visible(uint64_t sid)
+bool space_navigation_space_visible(uint64_t sid)
 {
     uint32_t did = space_navigation_space_display(sid);
     return did && space_navigation_display_space(did) == sid;
 }
 
-static bool space_navigation_space_fullscreen(uint64_t sid)
+bool space_navigation_space_fullscreen(uint64_t sid)
 {
     int index = space_navigation_spaces_index(sid);
     if (!index || g_space_navigation_spaces.type[index - 1] < 0) return space_is_fullscreen(sid);
@@ -179,7 +179,7 @@ static bool space_navigation_space_fullscreen(uint64_t sid)
 
 // The current Desktops of the displays other than `did`, at most
 // SPACE_NAVIGATION_DISPLAYS_MAX of them.
-static int space_navigation_spaces_visible_elsewhere(uint32_t did, uint64_t *list)
+int space_navigation_spaces_visible_elsewhere(uint32_t did, uint64_t *list)
 {
     int count = 0;
 
@@ -207,7 +207,7 @@ static int space_navigation_spaces_visible_elsewhere(uint32_t did, uint64_t *lis
 // The ids of the windows `cid` owns on the given Desktops, at most `capacity`.
 // The caller checks them against managed windows, so this skips the query
 // space_window_list_for_connection makes to classify each window.
-static int space_navigation_spaces_windows(uint64_t *spaces, int space_count, int cid, uint32_t *ids, int capacity)
+int space_navigation_spaces_windows(uint64_t *spaces, int space_count, int cid, uint32_t *ids, int capacity)
 {
     if (space_count < 1 || space_count > SPACE_NAVIGATION_DISPLAYS_MAX) return 0;
 

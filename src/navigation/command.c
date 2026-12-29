@@ -2,14 +2,14 @@
 // Times come from admission, so event-loop or capture delays do not hide a burst.
 static uint64_t space_navigation_last_ingress;
 
-static void space_navigation_focus_schedule(int generation, uint64_t delay_ns)
+void space_navigation_focus_schedule(int generation, uint64_t delay_ns)
 {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delay_ns), dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
         event_loop_post(&g_event_loop, SPACE_NAVIGATION_FOCUS, NULL, generation);
     });
 }
 
-static void space_navigation_schedule_after(uint64_t delay_ns)
+void space_navigation_schedule_after(uint64_t delay_ns)
 {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delay_ns), dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
         event_loop_post(&g_event_loop, SPACE_NAVIGATION_DISPATCH, NULL, 0);
@@ -18,7 +18,7 @@ static void space_navigation_schedule_after(uint64_t delay_ns)
 
 // Called from the capture's queue and, at the capture's deadline, from a
 // global queue; see effects/snapshot.h.
-static void space_navigation_snapshot_captured(int token)
+void space_navigation_snapshot_captured(int token)
 {
     event_loop_post(&g_event_loop, SPACE_NAVIGATION_CAPTURED, NULL, token);
 }
@@ -53,8 +53,8 @@ void space_navigation_note_message(char *message)
 // that Desktop. A request handled at once reuses its snapshot of the Desktops;
 // a later one takes its own. A crossfade step returns while its capture is
 // under way, see step.h; a veil step does not.
-static enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
-                                                             bool activate, bool settle, float duration)
+enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
+                                                      bool activate, bool settle, float duration)
 {
     bool loaded = space_navigation_spaces_loaded();
     if (!loaded) space_navigation_spaces_read();

@@ -41,8 +41,8 @@ static void space_navigation_effect_started(uint32_t display, uint64_t until)
     space_navigation_effect_until[slot].until = until;
 }
 
-static bool space_navigation_prepare_effect(struct space_navigation_effect *effect, uint32_t display,
-                                            uint32_t *ids, int count, uint32_t focus_id, float alpha, bool fade)
+bool space_navigation_prepare_effect(struct space_navigation_effect *effect, uint32_t display,
+                                     uint32_t *ids, int count, uint32_t focus_id, float alpha, bool fade)
 {
     effect->interval = fade ? space_navigation_frame_interval(display) : 1.0f / 60.0f;
     effect->count = 0;
@@ -68,8 +68,8 @@ static bool space_navigation_prepare_effect(struct space_navigation_effect *effe
                                                 effect->interval, effect->windows, effect->count);
 }
 
-static bool space_navigation_start_effect(struct space_navigation_effect *effect, uint32_t display,
-                                          uint32_t focus_id, float alpha, float duration, bool success)
+bool space_navigation_start_effect(struct space_navigation_effect *effect, uint32_t display,
+                                   uint32_t focus_id, float alpha, float duration, bool success)
 {
     if (!effect->count) return true;
 

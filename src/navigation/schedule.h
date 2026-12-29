@@ -43,12 +43,12 @@ struct space_navigation_request
     uint64_t time;      // First ingress, or queue time for internal requests.
 };
 
-static bool space_navigation_schedule_add(struct space_navigation_request *request, bool repeat);
-static void space_navigation_schedule_pump(void);
-static void space_navigation_schedule_cancel(void);
-static void space_navigation_schedule_activated(uint32_t window_id);
-static void space_navigation_schedule_switched(float duration);
-static bool space_navigation_schedule_defers_activation(void);
-static void space_navigation_schedule_completed(bool success);
+bool space_navigation_schedule_add(struct space_navigation_request *request, bool repeat);
+void space_navigation_schedule_pump(void);
+void space_navigation_schedule_cancel(void);
+void space_navigation_schedule_activated(uint32_t window_id);
+void space_navigation_schedule_switched(float duration);
+bool space_navigation_schedule_defers_activation(void);
+void space_navigation_schedule_completed(bool success);
 
 #endif

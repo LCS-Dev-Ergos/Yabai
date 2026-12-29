@@ -34,12 +34,12 @@ static void space_navigation_focus_post(ProcessSerialNumber *psn, uint32_t windo
     SLPSPostEventRecordTo(psn, bytes);
 }
 
-static void space_navigation_focus_cancel(void)
+void space_navigation_focus_cancel(void)
 {
     ++g_space_navigation_focus.generation;
 }
 
-static void space_navigation_focus_window(ProcessSerialNumber *psn, uint32_t window_id)
+void space_navigation_focus_window(ProcessSerialNumber *psn, uint32_t window_id)
 {
     space_navigation_focus_cancel();
 
@@ -66,7 +66,7 @@ static void space_navigation_focus_window(ProcessSerialNumber *psn, uint32_t win
 // An application that is already active does not change its key window on
 // activation, and Edge left keyboard focus on its window of the Desktop the
 // user had left. It keeps window --focus's raise, click included.
-static void space_navigation_raise_window(ProcessSerialNumber *psn, uint32_t window_id, AXUIElementRef ref)
+void space_navigation_raise_window(ProcessSerialNumber *psn, uint32_t window_id, AXUIElementRef ref)
 {
     if (psn_equals(psn, &g_window_manager.focused_window_psn)) {
         window_manager_focus_window_with_raise(psn, window_id, ref);

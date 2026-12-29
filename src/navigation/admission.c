@@ -266,7 +266,7 @@ void space_navigation_queue_withdraw(int sockfd)
 }
 
 // Event loop, while the claimed request is handled.
-static struct space_navigation_claim space_navigation_queue_claimed(void)
+struct space_navigation_claim space_navigation_queue_claimed(void)
 {
     return g_space_navigation_claim;
 }

@@ -456,7 +456,7 @@ static bool space_snapshot_request_finish(struct space_snapshot_request *request
 
 // Event loop: captures the display and shows the image before returning. The capture
 // can hold the event loop for SPACE_SNAPSHOT_CAPTURE_NS.
-static bool space_navigation_snapshot_prepare(uint32_t display, uint64_t target, float interval)
+bool space_navigation_snapshot_prepare(uint32_t display, uint64_t target, float interval)
 {
     struct space_snapshot_request request;
     if (!space_snapshot_request_start(&request, display, target, interval, 0)) return false;
@@ -467,7 +467,7 @@ static bool space_navigation_snapshot_prepare(uint32_t display, uint64_t target,
 // Event loop: requests the capture and returns. The callback, and the deadline in
 // any case, call space_navigation_snapshot_captured(token); the first of them to
 // reach the event loop presents the snapshot. False when no capture started.
-static bool space_navigation_snapshot_capture(uint32_t display, uint64_t target, float interval, int token)
+bool space_navigation_snapshot_capture(uint32_t display, uint64_t target, float interval, int token)
 {
     if (!space_snapshot_request_start(&space_snapshot_pending, display, target, interval, token)) return false;
 
@@ -479,7 +479,7 @@ static bool space_navigation_snapshot_capture(uint32_t display, uint64_t target,
 }
 
 // Event loop: shows the snapshot the request for `token` captured.
-static enum space_snapshot_result space_navigation_snapshot_present(int token)
+enum space_snapshot_result space_navigation_snapshot_present(int token)
 {
     if (!space_snapshot_pending.capture || space_snapshot_pending.token != token) return SPACE_SNAPSHOT_CANCELLED;
 
@@ -493,7 +493,7 @@ static enum space_snapshot_result space_navigation_snapshot_present(int token)
 // reference and unresolved admission slot belong to the framework request until its
 // callback arrives; releasing this reference cancels neither. Do not touch an
 // already visible overlay before the logical switch.
-static enum space_snapshot_result space_navigation_snapshot_discard(int token)
+enum space_snapshot_result space_navigation_snapshot_discard(int token)
 {
     if (!space_snapshot_pending.capture || space_snapshot_pending.token != token) return SPACE_SNAPSHOT_CANCELLED;
 
@@ -550,7 +550,7 @@ static bool space_snapshot_blur_in(struct space_snapshot *snapshot, float interv
 // background blur configured and Reduce Transparency off, the veil is a blurred,
 // lightly tinted window that fades in before it returns. False when no veil is
 // shown.
-static bool space_navigation_veil_prepare(uint32_t display, uint64_t target, float interval)
+bool space_navigation_veil_prepare(uint32_t display, uint64_t target, float interval)
 {
     space_navigation_snapshot_cancel();
 
@@ -624,7 +624,7 @@ static bool space_navigation_veil_prepare(uint32_t display, uint64_t target, flo
     return success;
 }
 
-static bool space_navigation_snapshot_start(float duration, bool switched)
+bool space_navigation_snapshot_start(float duration, bool switched)
 {
     pthread_mutex_lock(&space_snapshot_lock);
     struct space_snapshot *snapshot = space_snapshot_active;

@@ -14,17 +14,17 @@ static uint64_t space_manager_active_space(void)
 }
 
 // Spaces 1 and 2 belong to display 1, 3 and 4 to display 2.
-static uint32_t space_navigation_space_display(uint64_t sid)
+uint32_t space_navigation_space_display(uint64_t sid)
 {
     return sid >= 3 ? 2 : 1;
 }
 
-static uint64_t space_navigation_display_space(uint32_t display)
+uint64_t space_navigation_display_space(uint32_t display)
 {
     return display == 2 ? (visible_space == 3 ? 3 : 4) : active_space;
 }
 
-static int space_navigation_spaces_visible_elsewhere(uint32_t display, uint64_t *list)
+int space_navigation_spaces_visible_elsewhere(uint32_t display, uint64_t *list)
 {
     if (single_display) return 0;
 
@@ -47,7 +47,7 @@ static struct window *window_manager_focused_window(void *wm)
     return &windows[0];
 }
 
-static bool space_navigation_space_fullscreen(uint64_t sid)
+bool space_navigation_space_fullscreen(uint64_t sid)
 {
     return fullscreen;
 }
@@ -84,7 +84,7 @@ static uint64_t read_os_timer(void)
     return timestamp;
 }
 
-static bool space_navigation_space_visible(uint64_t sid)
+bool space_navigation_space_visible(uint64_t sid)
 {
     return visible || (visible_space && sid == visible_space);
 }
@@ -127,7 +127,7 @@ static struct view *window_manager_find_managed_window(void *wm, struct window *
 
 // The application's windows on the given spaces. The second window may sit
 // on a space of the other display.
-static int space_navigation_spaces_windows(uint64_t *spaces, int space_count, int cid, uint32_t *ids, int capacity)
+int space_navigation_spaces_windows(uint64_t *spaces, int space_count, int cid, uint32_t *ids, int capacity)
 {
     int count = 0;
 
@@ -174,7 +174,7 @@ static void space_navigation_snapshot_cancel(void)
     pending_token = 0;
 }
 
-static bool space_navigation_snapshot_prepare(uint32_t display, uint64_t sid, float interval)
+bool space_navigation_snapshot_prepare(uint32_t display, uint64_t sid, float interval)
 {
     (void) display; (void) sid; (void) interval;
     ++snapshot_prepares;
@@ -183,7 +183,7 @@ static bool space_navigation_snapshot_prepare(uint32_t display, uint64_t sid, fl
     return crossfade_success;
 }
 // The veil: shown before the switch like the prepared image, without capture.
-static bool space_navigation_veil_prepare(uint32_t display, uint64_t sid, float interval)
+bool space_navigation_veil_prepare(uint32_t display, uint64_t sid, float interval)
 {
     (void) display; (void) sid; (void) interval;
     ++veil_prepares;
@@ -193,7 +193,7 @@ static bool space_navigation_veil_prepare(uint32_t display, uint64_t sid, float 
 }
 
 // The asynchronous capture: whether it starts, and what presenting it finds.
-static bool space_navigation_snapshot_capture(uint32_t display, uint64_t sid, float interval, int token)
+bool space_navigation_snapshot_capture(uint32_t display, uint64_t sid, float interval, int token)
 {
     (void) display; (void) sid; (void) interval;
     ++capture_calls;
@@ -202,7 +202,7 @@ static bool space_navigation_snapshot_capture(uint32_t display, uint64_t sid, fl
     return capture_starts;
 }
 
-static enum space_snapshot_result space_navigation_snapshot_discard(int token)
+enum space_snapshot_result space_navigation_snapshot_discard(int token)
 {
     ++discard_calls;
     if (token != pending_token) return SPACE_SNAPSHOT_CANCELLED;
@@ -210,7 +210,7 @@ static enum space_snapshot_result space_navigation_snapshot_discard(int token)
     return present_result == SPACE_SNAPSHOT_CANCELLED ? SPACE_SNAPSHOT_CANCELLED : SPACE_SNAPSHOT_MISSING;
 }
 
-static enum space_snapshot_result space_navigation_snapshot_present(int token)
+enum space_snapshot_result space_navigation_snapshot_present(int token)
 {
     ++present_calls;
     assert(token == capture_token);
@@ -223,7 +223,7 @@ static enum space_snapshot_result space_navigation_snapshot_present(int token)
 }
 
 #ifndef NAVIGATION_REAL_SCHEDULE
-static void space_navigation_schedule_completed(bool success)
+void space_navigation_schedule_completed(bool success)
 {
     ++completed_calls;
     completed_success = success;
@@ -231,7 +231,7 @@ static void space_navigation_schedule_completed(bool success)
 
 #endif
 
-static bool space_navigation_snapshot_start(float duration, bool success)
+bool space_navigation_snapshot_start(float duration, bool success)
 {
     ++snapshot_starts;
 #ifndef NAVIGATION_REAL_SCHEDULE
@@ -242,13 +242,13 @@ static bool space_navigation_snapshot_start(float duration, bool success)
 }
 
 #ifndef NAVIGATION_REAL_SCHEDULE
-static void space_navigation_schedule_activated(uint32_t window_id)
+void space_navigation_schedule_activated(uint32_t window_id)
 {
     activated_id = window_id;
 }
 
 // Whether presses queued since the step started take its activation over.
-static bool space_navigation_schedule_defers_activation(void)
+bool space_navigation_schedule_defers_activation(void)
 {
     ++defer_queries;
     return defer_activation;
@@ -256,24 +256,24 @@ static bool space_navigation_schedule_defers_activation(void)
 
 static float switched_duration;
 
-static void space_navigation_schedule_switched(float duration)
+void space_navigation_schedule_switched(float duration)
 {
     switched_duration = duration;
 }
 
 #endif
 
-static float space_navigation_frame_interval(uint32_t display)
+float space_navigation_frame_interval(uint32_t display)
 {
     return 1.0f / 60.0f;
 }
 
-static bool space_navigation_reduce_motion(void)
+bool space_navigation_reduce_motion(void)
 {
     return reduce_motion;
 }
 
-static bool space_navigation_memory_pressure(void)
+bool space_navigation_memory_pressure(void)
 {
     return memory_pressure;
 }
@@ -306,7 +306,7 @@ static void window_manager_focus_window_with_raise(int *psn, uint32_t id, void *
     focused_id = id;
 }
 
-static void space_navigation_raise_window(int *psn, uint32_t id, void *ref)
+void space_navigation_raise_window(int *psn, uint32_t id, void *ref)
 {
     if (expect_fade_started) assert(opacity_calls == 4);
     ++window_focus_calls;
@@ -314,14 +314,14 @@ static void space_navigation_raise_window(int *psn, uint32_t id, void *ref)
     focused_id = id;
 }
 
-static void space_navigation_focus_window(int *psn, uint32_t id)
+void space_navigation_focus_window(int *psn, uint32_t id)
 {
     if (expect_fade_started) assert(opacity_calls == 4);
     ++window_focus_calls;
     focused_id = id;
 }
 
-static void space_navigation_focus_cancel(void)
+void space_navigation_focus_cancel(void)
 {
     ++focus_cancels;
 }

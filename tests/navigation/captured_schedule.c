@@ -5,13 +5,13 @@
 #include "fixture.h"
 
 static uint64_t wake_due;
-static void space_navigation_schedule_after(uint64_t delay_ns)
+void space_navigation_schedule_after(uint64_t delay_ns)
 {
     wake_due = timestamp + delay_ns;
 }
 
-static enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
-                                                             bool activate, bool settle, float duration)
+enum space_navigation_result space_navigation_execute(struct space_navigation_request *request, int steps,
+                                                      bool activate, bool settle, float duration)
 {
     uint64_t from = request->sid ? request->sid : active_space;
     // Deterministic six-Desktop topology; production plan/switch/finish are real.

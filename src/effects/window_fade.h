@@ -22,9 +22,9 @@ struct space_navigation_effect
     float interval;
 };
 
-static bool space_navigation_prepare_effect(struct space_navigation_effect *effect, uint32_t display,
-                                            uint32_t *ids, int count, uint32_t focus_id, float alpha, bool fade);
-static bool space_navigation_start_effect(struct space_navigation_effect *effect, uint32_t display,
-                                          uint32_t focus_id, float alpha, float duration, bool success);
+bool space_navigation_prepare_effect(struct space_navigation_effect *effect, uint32_t display,
+                                     uint32_t *ids, int count, uint32_t focus_id, float alpha, bool fade);
+bool space_navigation_start_effect(struct space_navigation_effect *effect, uint32_t display,
+                                   uint32_t focus_id, float alpha, float duration, bool success);
 
 #endif
