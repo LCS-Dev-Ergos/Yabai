@@ -18,7 +18,7 @@ matched idle control. A request merged into a waiting one is answered at once, s
 the median of merged replies is not switch latency.
 
 Signposts, live navigation tools, presented-frame capture and transition timing
-are described in [testing](TESTING.md#signposts).
+are described in [testing](Testing.md#signposts).
 
 ## Signal Dispatch
 
@@ -55,7 +55,7 @@ non-minimized window of the activated application (otherwise AX is asked); stale
 activations deliver their signals but do not query or apply a background
 application's focus; space-change events read the active Space from WindowServer
 rather than from the foreground application; and navigation
-[defers the second half of a same-application focus](NAVIGATION.md#focus-and-raise)
+[defers the second half of a same-application focus](Navigation.md#focus-and-raise)
 instead of sleeping. The effect of these on live latency was not isolated.
 
 ## Navigation Latency
@@ -156,10 +156,10 @@ The effect is bounded by its capture and draw. Measured on the displays above
 - Reusing the overlay window does not help much: drawing into a new window took
   15–46 ms, into a reused one 17–33 ms. The source's pages dominate.
 - Drawing in the capture's colour space is what matters, see
-  [effects](EFFECTS.md#overlay).
+  [effects](Effects.md#overlay).
 
 The veil avoids the capture altogether; its timings against the crossfade are in
-[effects](EFFECTS.md#desktop-veil).
+[effects](Effects.md#desktop-veil).
 
 ## Memory
 
@@ -231,6 +231,6 @@ live request has not been measured.
   compatibility; navigation does not block on it. Check focus correctness, event
   delivery and multi-display behavior when changing focus events.
 - **Interpolation.** WindowServer-side opacity interpolation is unproven (see
-  [effects](EFFECTS.md#native-compositor-interpolation)). No frame latency or
+  [effects](Effects.md#native-compositor-interpolation)). No frame latency or
   rendering quality comparable with a compositor-integrated window manager has
   been established.

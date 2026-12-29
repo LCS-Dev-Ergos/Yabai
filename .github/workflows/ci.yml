@@ -3,7 +3,7 @@
 # Tags named v<major>.<minor>.<patch>, or with a pre-release such as -rc.1,
 # additionally produce a signed release tarball with yabai's archive layout
 # (archive/bin with yabai and yabai-msg, archive/doc, archive/examples). A
-# pre-release is published as one. See docs/RELEASING.md.
+# pre-release is published as one. See docs/Releasing.md.
 
 name: CI
 

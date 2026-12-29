@@ -1,5 +1,6 @@
 // Opt-in, headless ScreenCaptureKit retention reproducer. Uses only public APIs.
-// See docs/reports/WindowServer-Capture-Retention_7.1.25-lcs32.md.
+// On macOS 27.2, captureImageInRect left about one frame per request charged to
+// WindowServer while the client lived; captureScreenshotWithRect did not in 12 calls.
 // Build with ARC. Each READY/STEP/DONE waits for a newline so an external
 // observer can measure WindowServer while this process remains alive.
 // Does not save images, switch Spaces, create overlays or change the daemon.

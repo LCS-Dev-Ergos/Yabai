@@ -9,7 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [8.0.5] - 2026-12-29
 ### Changed
 - `scripts/install.sh` installs this fork's release instead of upstream 7.1.25, and the README links to this fork's documentation, changelog and releases
-- The daemon's source is reorganized, without intended changes in behaviour: eleven units, one per area, each including only the headers it uses; every global variable defined by the module that owns it; and one table of what each macOS version supports in place of scattered version checks. [The architecture guide](docs/ARCHITECTURE.md) describes it
+- The daemon's source is reorganized, without intended changes in behaviour: eleven units, one per area, each including only the headers it uses; every global variable defined by the module that owns it; and one table of what each macOS version supports in place of scattered version checks. [The architecture guide](docs/Architecture.md) describes it
 - Every CMake target compiles with `-Wall -Wextra`, and `YABAI_WARNINGS_AS_ERRORS` (on in the presets and CI) makes the warnings errors. Tests and tools are in their own `CMakeLists.txt`, skipped with `BUILD_TESTING=OFF` and `YABAI_BUILD_TOOLS=OFF`, and test executables now land in `build/<preset>/tests`. Tests and the daemon-message fuzzer link the daemon's own units, and a new `area_headers` test compiles each header alone
 
 ### Fixed
@@ -78,7 +78,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 - Under memory pressure a crossfade becomes the veil instead of a switch without an effect; `navigation_pressure_fallback none` keeps the previous behaviour
-- Releases follow Semantic Versioning without the `-lcs.<n>` suffix, tagged `vMAJOR.MINOR.PATCH`, with release candidates as `-rc.<n>` pre-releases; under SemVer the `8.0.0-lcs.<n>` tags were pre-releases of this version. The payload keeps `2.1.31-lcs.16` and is numbered by the release that next changes it (see docs/RELEASING.md)
+- Releases follow Semantic Versioning without the `-lcs.<n>` suffix, tagged `vMAJOR.MINOR.PATCH`, with release candidates as `-rc.<n>` pre-releases; under SemVer the `8.0.0-lcs.<n>` tags were pre-releases of this version. The payload keeps `2.1.31-lcs.16` and is numbered by the release that next changes it (see docs/Releasing.md)
 
 ### Fixed
 - `yabai --help` links this project's manual for the running version; it linked a tag of another repository that does not exist there

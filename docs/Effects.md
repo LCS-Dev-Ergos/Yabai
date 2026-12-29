@@ -1,10 +1,20 @@
-# Opacity Effects
+# Navigation Effects
 
-Navigation effects are temporary and separate from ordinary focus opacity. There
-are three: a [fade of the destination's windows](#window-fade), run by the Dock
-payload; a [crossfade](#desktop-crossfade) of the outgoing display; and a
-[veil](#desktop-veil) over it. The last two are windows the daemon owns, above an
-ordinary switch. Requests and settings are in [navigation](NAVIGATION.md).
+What `space --navigate` can show while the Desktop changes. The effects are
+temporary and separate from ordinary focus opacity; requests and settings are in
+[navigation](Navigation.md).
+
+| | [Window fade](#window-fade) | [Crossfade](#desktop-crossfade) | [Veil](#desktop-veil) |
+| --- | --- | --- | --- |
+| Shows | the destination's windows, fading in | the outgoing display, fading out | black at 0.4 opacity, fading out |
+| Drawn by | the Dock payload, on the windows | a window of the daemon | a window of the daemon |
+| Needs, besides the scripting addition | nothing | macOS 26, Screen Recording permission | nothing |
+| Before Dock switches | one request to Dock | capture, drawing and two refreshes | three refreshes |
+| With Reduce Motion | suppressed | kept | kept |
+
+None appears in a [quick burst](Navigation.md#quick-bursts-and-the-queue-bound)
+or for a destination already visible or fullscreen. The crossfade and the veil
+also skip a fullscreen source, and the veil a destination without windows.
 
 ## Window Fade
 
@@ -45,7 +55,7 @@ Navigation uses smoothstep `3t² - 2t³`, without overshoot and with zero endpoi
 slopes. A real target change restarts the curve from the current value; velocity
 is not preserved. Other fades use cubic ease-out `1 - (1 - t)^3`. Neither is
 claimed to be Apple's curve or Desktop duration (see
-[desktop motion research](research/DESKTOP-MOTION.md)).
+[desktop motion research](research/Desktop-Motion.md)).
 
 On macOS 14 and later, one `NSScreen` display link per active target display
 wakes a shared worker. Callbacks take no lock: they set their display's bit in an
@@ -153,7 +163,7 @@ dropped; another command abandons it with the queue. The outgoing frame is a
 still image, so video and changing content freeze for the blend.
 
 Steps queued behind others, and those a held key repeats, blend in at most 125 ms
-(see [navigation](NAVIGATION.md#pacing)). With pacing off, an interruption
+(see [navigation](Navigation.md#pacing)). With pacing off, an interruption
 discards the previous image; seamless retargeting is not promised. Reduce Motion
 keeps this non-spatial blend. Fullscreen Desktops and visible destinations switch
 without it.

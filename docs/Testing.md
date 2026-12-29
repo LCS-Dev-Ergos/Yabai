@@ -30,10 +30,15 @@ parameters of the function it stands for, used or not.
 
 ## CTest and Sanitizers
 
+`ctest --preset <preset>` runs every test below. None runs the daemon or changes
+a Desktop.
+
+### Core
+
 - `yabai_tests` runs the core's unit tests, linked with the daemon's units (see
   [Production Units in the Tests](#production-units-in-the-tests)). A single case
-  runs with `build/debug/tests/yabai_tests <test-name>`; CTest runs all of
-  them. They do not run the daemon. They cover:
+  runs with `build/debug/tests/yabai_tests <test-name>`; CTest runs all of them.
+  They cover:
   - synthetic views: BSP insertion and removal, geometry, rotation, mirroring,
     balancing, equalizing, traversal and directional lookup; the Space layout
     commands with fixed display geometry; window rules and managed-window
@@ -59,7 +64,10 @@ parameters of the function it stands for, used or not.
     characters;
   - pattern cost estimates, a private event-loop semaphore, application and
     window observation.
-- `navigation_tests` checks the fork's [space navigation](NAVIGATION.md)
+
+### Navigation and Effects
+
+- `navigation_tests` checks the fork's [space navigation](Navigation.md)
   implementation with simulated OS calls, including rapid repeats, failure
   restoration, the starting Desktop of relative navigation, the raise for
   applications with windows on two displays, the focus a burst's last step
@@ -68,8 +76,8 @@ parameters of the function it stands for, used or not.
   cancellation, a click, Mission Control or a display animation, abandoned by
   another command, or with its window gone. It also runs steps with
   `navigation_effect` off, a crossfade under memory pressure with each
-  `navigation_pressure_fallback`, and a veil over a Desktop without windows; numeric arguments are also covered by the
-  unity tests.
+  `navigation_pressure_fallback`, and a veil over a Desktop without windows;
+  numeric arguments are also covered by `yabai_tests`.
 - `navigation_spaces_tests` reads a constructed Desktop snapshot: mission-control
   order across displays, visibility, fullscreen type, the Desktops visible on
   other displays, the fallback to WindowServer for unknown or unreadable data and
@@ -98,9 +106,22 @@ parameters of the function it stands for, used or not.
 - `navigation_queue_tests` checks how relative requests are recognized and
   merged while one waits: repeats, separate presses, directions, interleaved
   queries, allocation failure and concurrent admission/consumption.
+- `focus_tests` exercises production focus-event handling with simulated OS
+  calls: reuse of pending observations, stale activations, invalid/hidden or
+  minimized windows, and the normal AX fallback, including no focused window.
+- `fade_tests` checks the production [opacity engine](Effects.md) with simulated
+  SkyLight calls, including timing, focus ownership, shared navigation epochs,
+  display cadence/cancellation, failure restoration and concurrent requests.
+
+### Events and Window Animations
+
 - `event_queue_tests` checks the event loop's queue: order when events wrap
   around the ring's end, growth, merged mouse moves, allocation failure and
   concurrent producers.
+- `mission_control_tests` checks Mission Control detection on macOS 27 by the
+  window WindowManager keeps on screen, and how its end is noticed;
+  `mission_control_layout_tests` checks the layout correction that follows, on
+  visible and hidden Spaces.
 - `space_event_tests` checks the Space notification handlers, including Mission
   Control detection on macOS 27.
 - `macos_capabilities_tests` checks the capabilities of every macOS version
@@ -110,19 +131,15 @@ parameters of the function it stands for, used or not.
   the display link simulated: no request to Dock or JankyBorders holds the
   animation lock, a replaced animation races with nothing (run under
   `thread-sanitize`), and a failed setup moves the windows directly.
+
+### Sockets, Payload and Loader
+
 - `socket_identity_tests` runs the daemon's peer check against real
   processes: `nc` connected to a socket of the test passes `anchor apple` in
   full once, and a second `nc` passes from the cache of trusted code; another
   user, another requirement and the test itself, which fails the requirement,
   are refused and never cached. It prints the time of a full and a cached
   check.
-- `yabai_msg_frameworks` checks that `yabai-msg` links no framework.
-- `focus_tests` exercises production focus-event handling with simulated OS
-  calls: reuse of pending observations, stale activations, invalid/hidden or
-  minimized windows, and the normal AX fallback, including no focused window.
-- `fade_tests` checks the production [opacity engine](EFFECTS.md) with simulated
-  SkyLight calls, including timing, focus ownership, shared navigation epochs,
-  display cadence/cancellation, failure restoration and concurrent requests.
 - `payload_tests` compiles the payload with SkyLight stubbed and checks what
   a request can do to it: a reply to a daemon that has already closed raises
   no `SIGPIPE`, a slow request and a fragmented header obey the one-second
@@ -132,12 +149,19 @@ parameters of the function it stands for, used or not.
 - `loader_tests` runs the production loader against mocked Mach operations.
   It covers a missing sentinel, success, an early write failure and arm64
   thread-conversion cleanup without opening a Dock task port.
+
+### Repository Checks
+
 - `area_headers` compiles each daemon area header alone
   (`tools/check-area-headers.py`) to catch a header that relies on what its
   includer happened to include first.
+- `yabai_msg_frameworks` checks that `yabai-msg` links no framework.
 - `osax_patterns` checks the payload's lookups against the local Dock binary
   on Apple Silicon when `YABAI_BUILD_TOOLS=ON` (the default). It inspects the
   binary without loading a payload; see [Scripting addition](OSAX.md).
+
+### Sanitizers
+
 The `sanitize` preset instruments yabai and its unit tests with ASan and UBSan;
 `thread-sanitize` uses TSan and UBSan instead. Run them separately.
 
@@ -153,6 +177,10 @@ instrumented; run the fade test's race check with
 `cmake --build --preset thread-sanitize --target fade_tests` and
 `ctest --preset thread-sanitize -R fade_tests` after configuring that preset.
 Passing these checks does not verify live space or window operations.
+
+CI runs the `sanitize` preset in full, and under ThreadSanitizer
+`event_queue_tests`, `fade_tests`, `navigation_queue_tests`,
+`navigation_schedule_tests`, `navigation_snapshot_tests` and `animation_tests`.
 
 The optional display-link probe uses real AppKit callbacks with simulated
 alpha writes; it creates no windows and does not touch the running daemon:
@@ -278,9 +306,10 @@ capture work; do not use that mode to benchmark frame timing.
 
 The check looks at the top 40 logical points, the height of the status bar it
 was written for. Its endpoint-based luminance check catches a bar that disappears
-during the transition, but cannot establish Finder icon visibility, focus correctness throughout a
-burst, smooth motion or CPU/GPU performance. Notifications and changing bar
-content can affect the score; inspect images when the result is ambiguous.
+during the transition, but cannot establish Finder icon visibility, focus
+correctness throughout a burst, smooth motion or CPU/GPU performance.
+Notifications and changing bar content can affect the score; inspect images when
+the result is ambiguous.
 
 ### Desktop Icons and the Isolated Renderer
 
@@ -334,45 +363,50 @@ the recorder, so it must not be used for progression acceptance.
 
 ## Snapshot Tests
 
-`navigation_snapshot_tests` exercises the actual asynchronous renderer with
-mocked capture/window dependencies and real timers. It checks endpoint release,
-cancellation, window/context/auxiliary-Space failures, late capture, a single in-flight
-request, a capture whose callback never comes (and then comes late), the
-window's colour space before drawing, the auxiliary Spaces the daemon
-recognises as its own and the watchdog; and the asynchronous capture: its
-callback and deadline reports, tokens, late and denied captures, a late
-request call, cancellation and retirement by a synchronous preparation. Debug, ASan/UBSan and TSan cover this target; presented
-frames still require the live probe and a check of the installed release.
-The same target covers the veil, which needs no capture and so also runs on
-macOS before 26: the window at resolution 1.0 drawn solid black, its opacity
-set before it is ordered in, no capture call, the fade's alphas within the
-veil's opacity and never rising, release at the endpoint, on a failed switch,
-on cancellation and when the display leaves the target, no window or Space left
-after a failure to create the window, its context or the auxiliary Space, to
-attach the window or to order it, a new veil retiring the one showing, and a
-veil retiring a pending capture request, whose late callback then does nothing.
-The blurred veil (`navigation_veil_blur`) is covered the same way, with the
-blur call and the Reduce Transparency query mocked: radius 0 keeps the plain
-veil exactly (no blur call, opacity 0.4 before the order, an opaque fill);
-a radius above 0 asks for that radius, style 1, before the window is ordered
-in, fills at a tint of 0.25, orders the window at alpha 0, then writes
-non-decreasing alphas ending at exactly 1.0 over at least 100 ms plus the two
-refreshes, and the fade after the switch stays within [0, 1] and releases;
-Reduce Transparency gives the plain veil; a refused blur, a failed alpha write
-and a cancellation during the fade-in each return false and leave no window or
-Space. The unity tests check `config navigation_veil_blur`: its default, get
-and set of 0 to 100, and refusal of 101, negatives, fractions, hexadecimal and
-words.
-Both fade curves (`navigation_fade_curve`, `smooth` and `ease_out`) are checked
-at run time: their endpoints, monotony and the point where 5% of the change
-becomes visible, and that an overlay keeps the curve configured when it was
-created. `navigation_tests`, the schedule and ingress tests and the unity tests
-cover the veil step, the `veil` request and `config navigation_fade_curve`.
-The unity tests check get, set and refusal of `navigation_effect`,
-`navigation_effect_type`, `navigation_effect_duration` (`[0,1]`, finite) and
-`navigation_pressure_fallback`; the ingress tests check that a request
-without effect takes the type and duration set when it was read, and the
-queue tests that it is recognised and merged like one that names them.
+`navigation_snapshot_tests` runs the real renderer with mocked capture and window
+calls and real timers. Debug, ASan/UBSan and TSan cover it; presented frames
+still require the live probe and a check of the installed release.
+
+- **Crossfade.** Release at the endpoint, cancellation, failures to create the
+  window, its context or the auxiliary Space, a single capture in flight, a
+  capture whose callback never comes (and then comes late), the window's colour
+  space before drawing, the auxiliary Spaces the daemon recognises as its own,
+  and the watchdog.
+- **Asynchronous capture.** Callback and deadline reports, tokens, late and
+  denied captures, a late request call, cancellation, and retirement by a
+  synchronous preparation.
+- **Veil.** It needs no capture, so it also runs on macOS before 26:
+  - the window has resolution 1.0, is filled with solid black, ordered in at
+    alpha 0 and raised to the veil's opacity a refresh later, with no capture
+    call;
+  - the fade never rises and stays within that opacity;
+  - it is released at the endpoint, on a failed switch, on cancellation and when
+    the display leaves the target, and no window or Space is left after a failure
+    to create, attach or order it;
+  - a new veil retires the one showing, and any veil retires a pending capture
+    request, whose late callback then does nothing.
+- **Blurred veil** (`navigation_veil_blur`), with the blur call and the Reduce
+  Transparency query mocked:
+  - radius 0 is exactly the plain veil, without a blur call;
+  - a radius above 0 asks for that radius, style 1, before the window is ordered
+    in at alpha 0, fills at a tint of 0.25, then writes non-decreasing alphas
+    ending at exactly 1.0 over at least 100 ms plus the two refreshes; the fade
+    after the switch stays within [0, 1];
+  - Reduce Transparency gives the plain veil; a refused blur, a failed alpha write
+    and a cancellation during the fade-in return false and leave no window or
+    Space.
+- **Fade curves** (`navigation_fade_curve`). Endpoints, monotony and the point
+  where 5% of the change becomes visible, and that an overlay keeps the curve
+  configured when it was created.
+
+The settings are covered elsewhere. `yabai_tests` checks get, set and refusal of
+`navigation_effect`, `navigation_effect_type`, `navigation_effect_duration`
+(`[0,1]`, finite), `navigation_pressure_fallback`, `navigation_fade_curve` and
+`navigation_veil_blur` (0 to 100; 101, negatives, fractions, hexadecimal and words
+are refused). The ingress tests check that a request without an effect takes the
+type and duration in force when it was read, and the queue tests that it merges
+like one that names them. `navigation_tests` and the schedule and ingress tests
+cover the veil step and the `veil` request.
 
 ## Transition Timing
 
@@ -470,9 +504,6 @@ Branch and pull-request CI runs each target for 60 seconds, enforces a
 120-second outer limit per test, and uploads failure inputs and the CTest log
 on failure. A clean run is a bounded parser check,
 not validation of Dock integration, authentication or animation behavior.
-The sanitizer CI job also runs `event_queue_tests`, `fade_tests`,
-`navigation_queue_tests`, `navigation_schedule_tests` and
-`navigation_snapshot_tests` under ThreadSanitizer.
 
 ## Live Release Checks
 

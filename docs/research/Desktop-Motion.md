@@ -1,8 +1,9 @@
 # Desktop Motion Research
 
-Primary-source review, 2026-09-27. It informed the design of the navigation
-effects, described in [effects](../EFFECTS.md); it does not establish visual
-quality or expose a supported Spaces animator.
+What Apple documents about motion, and which public APIs could animate a Desktop
+switch; sources reviewed on 2026-09-27. It is the background of the
+[navigation effects](../Effects.md): it does not establish visual quality, and it
+found no supported way to animate Spaces.
 
 ## What Apple Documents
 
@@ -62,66 +63,52 @@ not promise that every destination application has rendered its first frame;
 do not turn it into a presentation fence or add an arbitrary waiting timer.
 [Notification contract](https://developer.apple.com/documentation/appkit/nsworkspace/activespacedidchangenotification).
 
-## Applying This to the Window Fade
+## Consequences for Navigation Effects
 
-The first window fade dimmed the destination's windows, switched Space, focused
-or raised a window, then submitted the fades one by one to a timer running at up
-to 120 Hz without display sync, each with its own start time. That implied dim
-holds during slow focus and start skew between windows. A 0.9-to-1 recovery over
-150 ms is nine 60 Hz intervals, and the cubic ease-out covers 75% of the change
-in about 56 ms, leaving a subtle tail, which may read as an abrupt recovery. An
-immediate opacity write also cancels an active fade.
+What the effects take from these sources. The choices are yabai's, not Apple's
+curve or duration.
 
-A monotonic, bounded curve without overshoot and with deterministic completion
-is the baseline: smoothstep `3t² - 2t³` has zero endpoint slopes, and
-interruption still needs explicit continuity handling. These are choices, not
-Apple's curve. A later spatial prototype should compare a critically damped
-spring preserving position and velocity. Do not attach bounce to whole-Desktop
-opacity.
+- **One clock per effect.** Fades submitted one by one, each with its own start
+  time, begin at different moments. A window fade therefore has one start time and
+  duration for the whole list, interpolated from elapsed time, and overdue frames
+  are skipped.
+- **A bounded curve without overshoot.** A 0.9-to-1 recovery over 150 ms is nine
+  60 Hz intervals, and a cubic ease-out covers 75% of the change in about 56 ms,
+  which may read as abrupt. Smoothstep `3t² - 2t³` has zero endpoint slopes;
+  interruption still needs explicit continuity handling.
+- **Recovery before focus.** Waiting for the application's focus work would hold
+  the windows dim, so the recovery starts right after the switch.
+- **Pacing by the target display.** On macOS 14 and later an `NSScreen` display
+  link wakes the writer at the display's own rate, instead of a timer without
+  display sync.
+- **Interruption over completion.** A newer navigation cancels an obsolete effect
+  and restores the latest intended opacity; a quick burst drops its effects
+  instead of waiting for them.
+- **No translation.** A fade cannot express left or right travel. Moving real
+  windows would need private transforms and strict restoration, and public Core
+  Animation does not offer it for windows of other applications. A snapshot shows
+  a still image and adds the cost of capture and compositing.
 
-A fade only changes transparency; it cannot express left/right travel.
-Adding translation to real windows would need private transforms and strict
-restoration, or a separately rendered representation. Public Core Animation
-does not supply that capability for foreign windows. A snapshot prototype
-also changes live-content/input semantics and adds capture/compositing cost.
+Spatial springs and WindowServer-side interpolation remain unproven; see
+[native compositor interpolation](../Effects.md#native-compositor-interpolation).
+
+## Cost of Transparency
 
 A 4K display at 3008×1692 logical points has a 6016×3384 backing mode, about
-20.36 million backing pixels; that is not proof that all pixels are repainted
-every frame.
-Apple distinguishes points, backing stores and final display scaling.
+20.36 million pixels; that is not proof that all of them are repainted every
+frame. Apple distinguishes points, backing stores and final display scaling.
 [High-resolution rendering](https://developer.apple.com/library/archive/documentation/GraphicsAnimation/Conceptual/HighResolutionOSX/Explained/Explained.html).
+
 Transparency can require background blending, so a persistent inactive-window
 alpha below 1 deserves its own A/B measurement. It does not follow that opacity
-accounts for WindowServer CPU or that alpha 1 eliminates all
-compositing. [Core Animation performance](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/ImprovingAnimationPerformance/ImprovingAnimationPerformance.html).
+accounts for WindowServer's CPU use, or that alpha 1 eliminates all compositing.
+[Core Animation performance](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/ImprovingAnimationPerformance/ImprovingAnimationPerformance.html).
 
-## Recommended Order and Acceptance Gates
+## Judging a New Effect
 
-1. Trace switch, focus, fade submission, cancellation and first/last alpha
-   writes on one clock. Compare effects off/on and persistent opacity off/on
-   with fixed Desktop IDs, windows, display modes and repeated idle controls.
-   Separate command latency, daemon/WindowServer CPU and rendered frame timing.
-2. Establish ownership of a temporary navigation effect versus ordinary
-   focus opacity; restore the latest intended target on every cancellation.
-   Start coordinated recovery without waiting for application focus work.
-   Use a shared epoch/group generation; ensure a stale group cannot redim or
-   overwrite newer intent. Grouped writes still need rendered validation.
-3. Prototype macOS 14+ `NSScreen` display-link pacing at the target display's
-   actual cadence. Retain elapsed-time interpolation and skip overdue frames;
-   verify fewer writes/wakeups at 60 Hz, no completion drift and no new stalls.
-   Reducing 120 Hz writes may save work; its benefit remains unmeasured.
-4. Then compare bounded opacity curves and durations visually on both screens.
-   Prefer a single calm recovery for a settled destination; cancel obsolete
-   effects during repeats without delaying navigation. Do not add debounce
-   delays or treat every application render delay as grounds to prolong a fade.
-5. Gate spatial springs/private compositor interpolation on an isolated visual
-   prototype proving interruption, reversal, focus, live content and cleanup.
-   The prior native-alpha probe did not establish rendered interpolation or
-   cancellation; see [effects](../EFFECTS.md). It remains experimental.
-
-For each prototype test single presses, held keys, reversals, empty/populated
-Desktops, the same app across displays, cancellation, window close and display
-sleep/reconfiguration. Include Reduce Motion with immediate or restrained
-feedback. Require frame-based evidence and a side-by-side comparison before adopting a
-visual default; clean unit tests and low daemon CPU do not certify fluidity.
+Clean unit tests and low daemon CPU do not certify fluidity: a visual default
+needs recorded frames and a side-by-side comparison. Try single presses, held
+keys, reversals, empty and populated Desktops, one application across displays,
+cancellation, a window that closes, and display sleep or reconfiguration. Include
+Reduce Motion, with immediate or restrained feedback.
 [Apple reduced-motion guidance](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/reduced-motion-evaluation-criteria).

@@ -2,10 +2,33 @@
 
 The daemon, its client and the Dock payload: which components exist, which
 thread runs what, how events flow, who owns each piece of state, and the known
-limits. The fork's own features are described in [navigation](NAVIGATION.md),
-[effects](EFFECTS.md) and [scripting addition](OSAX.md).
+limits. The fork's own features are described in [navigation](Navigation.md),
+[effects](Effects.md) and [scripting addition](OSAX.md).
 
 ## Components and Processes
+
+```mermaid
+flowchart LR
+  callers["Hotkey daemon, status bar, scripts"]
+  client["Client<br/>yabai -m or yabai-msg"]
+  daemon["yabai daemon"]
+  actions["Signal actions"]
+  loader["Loader<br/>sudo yabai --load-sa"]
+  subgraph dock["Dock"]
+    payload["Payload"]
+  end
+  apps["Applications"]
+  ws["WindowServer"]
+
+  callers --> client
+  client -- "daemon.sock" --> daemon
+  daemon -- "payload.sock" --> payload
+  daemon -- "posix_spawn" --> actions
+  daemon -- "Accessibility" --> apps
+  daemon -- "SkyLight" --> ws
+  payload -- "SkyLight" --> ws
+  loader -- "injects" --> payload
+```
 
 | Process | Code | Role |
 | --- | --- | --- |
@@ -115,31 +138,40 @@ successful compile or unit test does not establish live Dock behavior.
 
 ```mermaid
 flowchart LR
-  subgraph daemon[yabai daemon]
-    main[Main thread\nNSApp run loop]
-    accept[Message loop\naccept thread]
-    loop[Event loop thread]
-    gq[Global dispatch queues]
-    anim[Animation threads\nCVDisplayLink + proxy builders]
+  subgraph daemon["yabai daemon"]
+    main["Main thread<br/>NSApp run loop"]
+    accept["Message loop<br/>accept thread"]
+    gq["Global dispatch queues"]
+    loop["Event loop thread"]
+    anim["Animation threads<br/>proxy builders, CVDisplayLink"]
   end
-  subgraph dock[Dock]
-    dmain[Dock main thread\nCADisplayLink per display]
-    dconn[Payload connection thread]
-    dworker[Fade worker thread]
+  subgraph dock["Dock"]
+    dconn["Payload connection thread"]
+    dmain["Main thread<br/>CADisplayLink per display"]
+    dworker["Fade worker thread"]
   end
-  main -- event_loop_post --> loop
-  accept -- DAEMON_MESSAGE / joined requests --> loop
-  gq -- timers, capture callbacks --> loop
-  loop -- SA requests --> dconn
-  anim -- SA proxy swaps --> dconn
-  loop -- posix_spawn --> signals[Signal processes]
+  signals["Signal processes"]
+
+  main -- "system events" --> loop
+  accept -- "DAEMON_MESSAGE" --> loop
+  gq -- "timers, capture callbacks" --> loop
+  loop -. "delayed retries" .-> main
+  loop -- "starts" --> anim
+  loop -- "posix_spawn" --> signals
+  loop -- "requests" --> dconn
+  anim -- "swap proxies out" --> dconn
+  dconn -- "Space create, destroy, move" --> dmain
+  dconn -- "wakes" --> dworker
+  dmain -- "frame wake-ups" --> dworker
 ```
+
+Every solid arrow into the event loop is an event posted to its queue.
 
 ### Daemon
 
 | Thread | Started by | Runs | Writes |
 | --- | --- | --- | --- |
-| Main | `main` → `[NSApp run]` | Carbon process events (`process_handler`), NSWorkspace and distributed notifications and KVO (`workspace.m`), AX observers per application and for Dock (`application.c`, `mission_control.c`), the mouse event tap (`mouse_handler.c`), display reconfiguration (`display_manager.c`), SkyLight connection notifications (`mission_control.c` `connection_handler`), retries dispatched to the main queue. | The process table (`g_process_manager`), `mouse_state` click flags, `__last_cmd_tab_time` (atomic). |
+| Main | `main` → `[NSApp run]` | Carbon process events (`process_handler`), NSWorkspace and distributed notifications and KVO (`workspace.m`), AX observers per application and for Dock (`application.c`, `mission_control.c`), the mouse event tap (`mouse_handler.c`), display reconfiguration (`display.c`), SkyLight connection notifications (`mission_control.c` `connection_handler`), retries dispatched to the main queue. | The process table (`g_process_manager`), `mouse_state` click flags, and the atomic flags listed below. |
 | Event loop | `event_loop_begin` | Every event handler and daemon command, one at a time (`event_loop_run`). Signals are spawned at the end of each event (`event_signal_flush`). | All window, Space, display, view and rule state; all navigation state; the SA requests of commands and navigation. |
 | Message loop | `message_loop_begin` | `accept` on the daemon socket; grouping of `space --navigate focus next/prev` requests (`space_navigation_accept`). | `g_space_navigation_queue` (mutex). |
 | Global queues | `dispatch_after`, `dispatch_source` | Navigation wake-ups, deferred focus and capture deadlines (which post events), the snapshot overlay's alpha timer and its cancel handler, ScreenCaptureKit completion. | Snapshot state under `space_snapshot_lock`; capture bookkeeping under its own mutex. |
@@ -152,11 +184,17 @@ loop. Main-thread callbacks cannot fire before `[NSApp run]`, so the managers
 are complete before the first event; the first commands can arrive as soon as
 the message loop starts.
 
-Main-thread callbacks only post events. The exceptions are the process table,
-the KVO policy field, the mouse tap's click flags and the atomic Command-Tab
-timestamp; the values that cross threads (the process `terminated` flag, the
-mouse modifier, `g_verbose`) are read atomically. This rests on a source audit:
-the live daemon has not been run under ThreadSanitizer.
+Main-thread callbacks post events and otherwise write only:
+
+- the process table and each process's activation policy;
+- the mouse tap's click flags;
+- atomic values the event loop reads: the process `terminated` flag, the window
+  focus last observed, the trackpad gesture in progress and when the last one
+  ended, and the time of the last Command-Tab.
+
+In the other direction, the tap reads the mouse modifier atomically, and every
+thread reads `g_verbose` that way. This rests on a source audit: the live daemon
+has not been run under ThreadSanitizer.
 
 `window_animations_lock` guards what animation threads share with the event
 loop: the animation table, each animation's `skip` and the proxy of an animation
@@ -201,13 +239,13 @@ The 43 event types (`src/events/event_loop.h`) come from:
 | NSWorkspace, KVO and distributed notifications (main) | `APPLICATION_LAUNCHED` (once launch finishes), `APPLICATION_VISIBLE/HIDDEN`, `SPACE_CHANGED`, `DISPLAY_CHANGED`, `SYSTEM_WOKE`, `DOCK_DID_RESTART`, `DOCK_DID_CHANGE_PREF`, `MENU_BAR_HIDDEN_CHANGED` |
 | AX observers of applications (main) | `WINDOW_CREATED/DESTROYED/FOCUSED/MOVED/RESIZED/MINIMIZED/DEMINIMIZED/TITLE_CHANGED`, `MENU_OPENED/CLOSED` |
 | AX observer of Dock (main) | `MISSION_CONTROL_SHOW_ALL_WINDOWS/SHOW_FRONT_WINDOWS/SHOW_DESKTOP`, `MISSION_CONTROL_EXIT` |
-| SkyLight notifications (main) | `SLS_WINDOW_ORDERED/DESTROYED`, `SLS_SPACE_CREATED/DESTROYED`, `MISSION_CONTROL_ENTER` (on macOS 27 100, 200 and 400 ms after the last notification, also for Space changes: the handler looks for Mission Control's window) |
+| SkyLight notifications (main) | `SLS_WINDOW_ORDERED/DESTROYED`, `SLS_SPACE_CREATED/DESTROYED`, `MISSION_CONTROL_ENTER` (on macOS 11 at once; on macOS 27 at 100, 200 and 400 ms after the last notification, which Space changes send too, so the handler first looks for Mission Control's window) |
 | Display reconfiguration (main) | `DISPLAY_ADDED/REMOVED/MOVED/RESIZED` |
 | Mouse tap (main) | `MOUSE_DOWN/UP/DRAGGED/MOVED` (moves only with `focus_follows_mouse`) |
 | Message loop | `DAEMON_MESSAGE` |
 | Navigation timers (global queues) | `SPACE_NAVIGATION_FOCUS`, `SPACE_NAVIGATION_DISPATCH`, and `SPACE_NAVIGATION_CAPTURED` at a capture's deadline |
 | ScreenCaptureKit completion | `SPACE_NAVIGATION_CAPTURED` |
-| Handlers themselves | Directly: `APPLICATION_FRONT_SWITCHED` and `WINDOW_FOCUSED` that arrived before their application or window was known, and on macOS 27 the Mission Control events derived from its own Space. Through the main queue, 100 ms later: `APPLICATION_LAUNCHED` retries, `MISSION_CONTROL_CHECK_FOR_EXIT`, `MISSION_CONTROL_EXIT`. |
+| Handlers themselves | Directly: `APPLICATION_FRONT_SWITCHED` and `WINDOW_FOCUSED` that arrived before their application or window was known, and on macOS 27, where Mission Control has a Space of its own, `MISSION_CONTROL_SHOW_ALL_WINDOWS` and `MISSION_CONTROL_EXIT` as that Space comes and goes. Through the main queue: `APPLICATION_LAUNCHED` retries (after 100 ms, doubling up to 6.4 s when Accessibility keeps failing), `MISSION_CONTROL_CHECK_FOR_EXIT` every 100 ms while Mission Control is open, then `MISSION_CONTROL_EXIT`. |
 
 Ordering is FIFO; a merged mouse move keeps the place of the one it replaced.
 Object lifetimes follow two rules:
@@ -227,7 +265,7 @@ Handlers taking more than 10 ms emit a signpost (category `events`,
 | State | Defined in | Thread that owns it | Other access |
 | --- | --- | --- | --- |
 | `g_window_manager` (windows, applications, focus, opacity, animation settings) | `windows/window_manager/tables.c` | Startup initializes; event loop writes | Animation threads read their own contexts; `window_animations_table` is locked. |
-| `g_space_manager`, views and their BSP trees | `spaces/space_manager/state.c` | Startup initializes; event loop writes | — |
+| `g_space_manager`, views and their BSP trees | `spaces/space_manager/state.c` | Startup initializes; event loop writes | None. |
 | `g_display_manager` | `displays/display_manager.c` | Startup initializes; event loop writes | The display reconfiguration callback only posts. |
 | `g_process_manager.process` (table) | `applications/process_manager.c` | Main thread | The event loop receives `struct process *` through events; main-queue retries look processes up on the main thread. |
 | `g_process_manager` frontmost-process and switch fields | `applications/process_manager.c` | Event loop | Main-thread process callbacks use the process table, not these fields. |
@@ -251,7 +289,8 @@ Handlers taking more than 10 ms emit a signpost (category `events`,
 | Snapshot (`space_snapshot_active`, recent Spaces) | `effects/snapshot.m`, private | Event loop creates and cancels | Alpha timer on a global queue, under `space_snapshot_lock`; the timer's cancel handler frees the snapshot without the lock. |
 | Capture bookkeeping (`space_snapshot_captures`) | `effects/snapshot_capture.m`, private | Event loop begins | ScreenCaptureKit completion ends it; own mutex, reference-counted capture. |
 | Capture a step waits for (`space_snapshot_pending`, `space_navigation_flight`) | `effects/snapshot.m`, `navigation/step.c`, private | Event loop | ScreenCaptureKit completion and the deadline timer only post `SPACE_NAVIGATION_CAPTURED`; the image is handed over through the capture's semaphore. |
-| `__pending_window_focus_id` | `events/event_loop.c` | Event loop | Atomic. |
+| Observed focus (`__pending_window_focus`, `__pending_window_focus_id`) | `events/event_loop.c` | Main-thread AX callback and navigation write; event loop consumes | Atomic. |
+| Gesture and Command-Tab state (`__pending_gesture`, `__last_gesture_time`, `__last_cmd_tab_time`) | `events/event_loop.c` | Main thread | The event loop reads them atomically. |
 
 ## Upstream Subsystems
 
@@ -282,7 +321,37 @@ Handlers taking more than 10 ms emit a signpost (category `events`,
 
 ## Fork Subsystems
 
-Navigation (`space --navigate`), in the order a request travels:
+A paced crossfade step, from the request to the fade:
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant A as Accept thread
+  participant L as Event loop
+  participant S as ScreenCaptureKit
+  participant D as Dock payload
+
+  C->>A: space --navigate focus next
+  alt joins a request already waiting
+    A-->>C: success, nothing posted
+  else
+    A->>L: DAEMON_MESSAGE
+    L->>L: parse, queue, plan the step
+    L->>S: request the capture
+    L-->>C: reply
+    Note over L,S: other events run, no other step starts
+    S-->>L: SPACE_NAVIGATION_CAPTURED, or the 150 ms deadline
+    L->>L: draw and show the overlay, two refreshes
+    L->>D: focus the Space
+    D-->>L: connection closed
+    L->>L: start the fade, activate the window
+  end
+```
+
+A veil, a window fade or a plain switch captures nothing: when due at once, the
+step runs to its end before the reply. Only the last queued step activates.
+
+The modules, in the order a request travels:
 
 1. **Admission** (`navigation/admission.c`, message loop): recognizes
    `focus next|prev` from the raw bytes, groups requests that arrive while one
@@ -333,13 +402,14 @@ object.
   other processes: on a Space change the daemon revalidates windows and sets
   frames over AX, activation waits for WindowServer, Dock may take up to one
   second. A paced crossfade does not wait for its capture, but drawing the image
-  and one refresh remain, with the switch and the activation; with pacing off it
-  also waits for the capture (up to 150 ms).
+  and two refreshes remain, with the switch and the activation; with pacing off
+  it also waits for the capture (up to 150 ms). A veil waits for three
+  refreshes, and for about 130 ms when it is blurred.
 - **Revalidation on a Space change** (`window_manager/spaces.c`) lists the
   Space's windows, reconciles the BSP view and flushes visible frames with AX.
   Deferring or batching it can change tiling order and focus timing, so it
   should not move off this path until signposts show, per first visit, which
-  work can safely move; see [performance](PERFORMANCE.md#open-work).
+  work can safely move; see [performance](Performance.md#open-work).
 - **Privacy permissions follow the binary.** Grants of a bare executable follow
   its path: a build run from a new path is asked again and has no crossfade
   until restart. Install at a stable, signed path.
