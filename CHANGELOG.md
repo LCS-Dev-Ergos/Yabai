@@ -7,6 +7,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased]
 ### Fixed
 - Window animations: a JankyBorders that stops responding no longer blocks yabai. Each message to it is given up after 100 ms, and none is sent while other animations wait
+- Warping a window, by command or by dropping it with the mouse, no longer animates some windows twice, which could crash yabai
 
 ## [8.0.5] - 2026-12-29
 ### Changed

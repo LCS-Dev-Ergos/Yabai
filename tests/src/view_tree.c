@@ -71,6 +71,53 @@ TEST_FUNC(view_tree_insert_and_remove,
     g_space_manager = saved_manager;
 });
 
+// A warp captures the node that lost the window, then the one that got it. Here
+// the first is the root, two levels above the second.
+TEST_FUNC(view_tree_warp_captures_once,
+{
+    struct space_manager saved_manager = g_space_manager;
+    struct table saved_windows = g_window_manager.window;
+    struct view view;
+    struct window_node root;
+    struct window windows[4] = { { .id = 111 }, { .id = 112 }, { .id = 113 }, { .id = 114 } };
+    struct window *a = &windows[0];
+
+    if (!g_temp_storage.memory) TEST_CHECK(ts_init(KILOBYTES(64)), true);
+    table_init(&g_window_manager.window, 7, unit_hash_wm, unit_compare_wm);
+    g_space_manager.window_placement = CHILD_SECOND;
+    g_space_manager.window_insertion_point = INSERT_LAST;
+    g_space_manager.split_ratio = 0.5f;
+    g_space_manager.window_zoom_persist = false;
+    test_view_tree_init(&view, &root);
+
+    for (int i = 0; i < 4; ++i) {
+        table_add(&g_window_manager.window, &windows[i].id, &windows[i]);
+        if (i == 0) view_add_window_node(&view, a);
+        else view_add_window_node_with_insertion_point(&view, &windows[i], windows[i - 1].id);
+    }
+
+    struct window_node *removed = view_remove_window_node(&view, a);
+    struct window_node *added = view_add_window_node_with_insertion_point(&view, a, 114);
+    TEST_CHECK(removed == &root, true);
+    TEST_CHECK(added != &root && added->parent != &root, true);
+
+    struct window_capture *list = NULL;
+    window_node_capture_windows(removed, &list);
+    window_node_capture_windows(added, &list);
+    TEST_CHECK((int)ts_buf_len(list), 4);
+    for (int i = 0; i < 4; ++i) {
+        int count = 0;
+        for (int j = 0; j < ts_buf_len(list); ++j) count += list[j].window == &windows[i];
+        TEST_CHECK(count, 1);
+    }
+
+    ts_reset();
+    test_view_tree_free_children(&root);
+    table_free(&g_window_manager.window);
+    g_window_manager.window = saved_windows;
+    g_space_manager = saved_manager;
+});
+
 TEST_FUNC(view_tree_split_preferences,
 {
     struct space_manager saved_manager = g_space_manager;

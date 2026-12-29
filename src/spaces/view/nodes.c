@@ -160,13 +160,24 @@ void window_node_clear_zoom(struct window_node *node)
     }
 }
 
+static bool window_list_has_window(struct window_capture *list, struct window *window)
+{
+    for (int i = 0; i < ts_buf_len(list); ++i) {
+        if (list[i].window == window) return true;
+    }
+
+    return false;
+}
+
+// Adds each window once, also when a node captured before contains this one: an
+// animation must not have two entries for the same window.
 void window_node_capture_windows(struct window_node *node, struct window_capture **window_list)
 {
     if (window_node_is_leaf(node)) {
         struct window_capture *list = *window_list;
         for (int i = 0; i < node->window_count; ++i) {
             struct window *window = window_manager_find_window(&g_window_manager, node->window_list[i]);
-            if (window) {
+            if (window && !window_list_has_window(list, window)) {
                 struct area area = node->zoom ? node->zoom->area : node->area;
                 ts_buf_push(list, ((struct window_capture) { .window = window, .x = area.x, .y = area.y, .w = area.w, .h = area.h }));
             }
