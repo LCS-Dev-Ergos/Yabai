@@ -2,6 +2,11 @@
 #include "core_prelude.h"
 #undef YABAI_DEFINE_CORE
 
+#include "misc/notify.m"
+#include "misc/config_file.c"
+#include "misc/image_alpha.c"
+#include "misc/service.c"
+
 // Navigation and effects come before the core, so they can use only what the
 // headers declare.
 #include "navigation/admission.c"

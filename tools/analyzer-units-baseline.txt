@@ -6,7 +6,7 @@
 1 src/ipc/commands/window.c: Access to field 'opacity' results in a dereference of a null pointer (loaded from variable 'acting_window') [core.NullDereference]
 8 src/misc/corefoundation.h: Potential leak of an object of type 'CFStringRef' [osx.cocoa.RetainCount]
 7 src/misc/corefoundation.h: Potential leak of an object stored into 'result' [osx.cocoa.RetainCount]
-1 src/misc/notify.h: Potential leak of an object of type 'NotifyDelegate *' [osx.cocoa.RetainCount]
+1 src/misc/notify.m: Potential leak of an object of type 'NotifyDelegate *' [osx.cocoa.RetainCount]
 2 src/spaces/space_manager/window_moves.c: Incorrect decrement of the reference count of an object that is not owned at this point by the caller [osx.cocoa.RetainCount]
 2 src/spaces/space_manager/window_moves.c: Potential leak of an object of type 'id' [osx.cocoa.RetainCount]
 1 src/spaces/space.c: Incorrect decrement of the reference count of an object that is not owned at this point by the caller [osx.cocoa.RetainCount]

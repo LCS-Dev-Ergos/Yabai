@@ -66,7 +66,9 @@ The daemon is built from separate Objective-C translation units. Each includes
 their own (`tools/check-area-headers.py`).
 
 ```
-src/yabai_main.m                  global definitions, startup and shared helpers
+src/yabai_main.m                  global definitions and startup
+src/misc/misc.m                   notifications, configuration file, image alpha
+                                  and the launchd service
 src/navigation/navigation_effects.m
                                   navigation and display/window effects
 src/sa/sa_unity.m                 scripting-addition client
@@ -97,8 +99,10 @@ commands from the production units and the Dock payload. The makefile builds the
 same daemon units as CMake.
 
 Shared helpers with external state or implementation have one definition:
-`yabai_main.m` emits the hashtable, temporary storage, memory-pool initializer,
-notification delegate and Mach-O symbol lookup. The process, display, Space and
+`yabai_main.m` emits the hashtable, temporary storage, memory-pool initializer
+and Mach-O symbol lookup, and `misc/misc.m` the helpers with sources of their
+own. The other headers in `misc/` hold inline functions of one topic each. The
+process, display, Space and
 window globals are defined in `yabai.c`; the defining file does not imply
 ownership after startup.
 

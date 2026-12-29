@@ -22,7 +22,8 @@ headers = [
     'misc/easing.h', 'misc/clock.h', 'misc/color.h', 'misc/text.h',
     'misc/transport.h', 'misc/process.h', 'misc/corefoundation.h',
     'misc/files.h', 'misc/config_file.h', 'misc/accessibility.h',
-    'misc/geometry.h', 'misc/image_alpha.h',
+    'misc/geometry.h', 'misc/image_alpha.h', 'misc/notify.h',
+    'misc/service.h',
 ]
 environment = os.environ.copy()
 temporary = root / 'build/header-tmp'
