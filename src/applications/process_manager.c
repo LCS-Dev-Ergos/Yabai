@@ -265,7 +265,12 @@ struct process *process_manager_find_process(struct process_manager *pm, Process
 
 void process_destroy(struct process *process)
 {
-    workspace_application_destroy_running_ns_application(g_workspace_context, process);
-    free(process->name);
-    free(process);
+    // The notification of a change to the application, on the main thread, may
+    // still be reading the process (observeValueForKeyPath in events/workspace.m).
+    // Released there, it outlives a notification under way, and none follows.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        workspace_application_destroy_running_ns_application(g_workspace_context, process);
+        free(process->name);
+        free(process);
+    });
 }

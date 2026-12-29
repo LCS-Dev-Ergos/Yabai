@@ -194,7 +194,8 @@ typedef TEST_SIG(function);
     TEST_ENTRY(pattern_commands)                              \
     TEST_ENTRY(config_file_path)                              \
     TEST_ENTRY(jankyborders_resource_lifetime)                \
-    TEST_ENTRY(mouse_tap_resource_lifetime)
+    TEST_ENTRY(mouse_tap_resource_lifetime)                   \
+    TEST_ENTRY(process_lifetime)
 
 static struct {
     char *name;

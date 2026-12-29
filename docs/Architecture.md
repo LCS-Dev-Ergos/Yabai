@@ -256,7 +256,8 @@ Object lifetimes follow two rules:
   ignores an id that is gone. The event loop can free a window while a callback
   for it is running.
 - The main thread posts `APPLICATION_TERMINATED` after every earlier event about
-  that process, and only that handler frees it.
+  that process, and only that handler drops it. Its memory is freed on the main
+  thread, where a KVO notification about it may still be running.
 
 Handlers taking more than 10 ms emit a signpost (category `events`,
 `event_loop_trace.c`).
