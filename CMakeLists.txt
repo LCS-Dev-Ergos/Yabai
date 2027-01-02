@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
 
-# Builds the same artifacts as the makefile: the scripting-addition payload and
-# loader, embedded into the yabai binary, and the yabai-msg client. Tests live in
-# tests/, the scripting-addition tools in tools/, shared build policy in cmake/.
+# Builds the scripting-addition payload and loader, embedded into the yabai
+# binary, and the yabai-msg client. Tests live in tests/, the scripting-addition
+# tools in tools/, shared build policy in cmake/.
 
 # Must precede project() so the compiler checks already use it. Without FORCE,
 # a build type given on the command line or by a preset wins.
@@ -33,7 +33,7 @@ include(YabaiUnity)
 set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(OSAX_OUT ${CMAKE_BINARY_DIR}/src/osax)
 
-# Scripting-addition payload, injected into Dock.app. Always optimised, like the makefile.
+# Scripting-addition payload, injected into Dock.app. Always optimised.
 add_library(payload SHARED ${SRC}/osax/payload.m)
 set_target_properties(payload PROPERTIES
     PREFIX "" SUFFIX "" OUTPUT_NAME payload
@@ -54,7 +54,7 @@ target_compile_options(loader PRIVATE -O3)
 target_link_libraries(loader PRIVATE yabai_warnings "-framework Cocoa")
 
 # Embed both as C arrays. xxd derives the symbol names from the path, so it runs
-# from the build directory with the same relative paths as the makefile.
+# from the build directory with the relative paths the sources include.
 foreach(name payload loader)
     add_custom_command(
         OUTPUT ${OSAX_OUT}/${name}_bin.c
