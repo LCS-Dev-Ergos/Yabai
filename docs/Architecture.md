@@ -72,10 +72,11 @@ would cost more than a literal as long as a request are refused before
 same directory and audit-token checks. See
 [scripting addition](OSAX.md#protocol) for the protocol.
 
-Each request opens its own connection (`scripting_addition_send_bytes`) and
+Each request opens its own connection (`scripting_addition_exchange`) and
 builds its message in a stack buffer of `SA_SOCKET_BUFF_LEN` (4 KiB), refusing
 one that does not fit, such as a window list of about a thousand windows. The
-daemon waits up to one second for Dock to reply or close the connection.
+daemon waits up to one second for the payload to confirm that it carried the
+request out.
 
 An explicit local development build (`YABAI_ALLOW_UNSIGNED_LOCAL`) accepts
 unsigned peers on both sockets; the default requires the signed daemon

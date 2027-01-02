@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- The payload answers every request, and its version is now `8.1.0`: `sudo yabai --load-sa` installs it and restarts Dock. Run it after updating: until the new payload is loaded, commands that go through Dock work but report an error
+
+### Fixed
+- Commands that go through Dock, such as `space --create`, `space --destroy`, `space --move`, `window --raise` and `window --opacity`, report an error when the payload refuses them or does not answer within a second, instead of success
+- `space --focus` no longer does nothing when the payload is loaded but cannot switch Desktops: it uses the gesture it uses without the scripting addition
+- Destroying the active Desktop never leaves Dock without a current Desktop
+- A payload that cannot start its request thread says so in the log, instead of reporting that it listens
 
 ## [8.0.6] - 2026-12-29
 ### Added
