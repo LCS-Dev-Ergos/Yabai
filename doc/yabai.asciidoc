@@ -336,12 +336,13 @@ COMMAND
 *--focus* '<SPACE_SEL>'::
     Focus the given space.
 
-*--navigate* 'focus|move' '<SPACE_SEL>' ['crossfade|veil|<0-1>' '<0-1>']::
+*--navigate* 'focus|step|move' '<SPACE_SEL>' ['crossfade|veil|<0-1>' '<0-1>']::
     Switch to the given space with an effect, for key bindings and bars. +
     'move' sends the focused window there first and follows it. +
     The effect is 'crossfade', 'veil' or the starting opacity of the destination's windows, followed by its duration in seconds. +
     Without them, *navigation_effect_type* and *navigation_effect_duration* choose; *navigation_effect* 'off' shows none. +
     Presses of 'next' and 'prev' that arrive while one waits are merged. +
+    With 'focus', 'next' and 'prev' repeated within 75 ms count as a held key and can move one space between them; with 'step', for scripts, each one moves a space. +
     System Integrity Protection must be partially disabled.
 
 *--switch* '<SPACE_SEL>'::

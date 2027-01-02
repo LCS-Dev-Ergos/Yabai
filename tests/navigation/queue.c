@@ -119,6 +119,30 @@ static void test_repeat_groups(void)
     key_up_seconds = 1000.0;
 }
 
+// Every `step` is a press: a script's requests 10 ms apart all count, in the
+// waiting group and across groups, where `focus` would take them for repeats.
+static void test_steps(void)
+{
+    uint64_t at = 1500000000000ULL;
+
+    for (int i = 0; i < 3; ++i) {
+        assert(space_navigation_queue_join(90 + i, SPACE_NAVIGATION_PRESS, at + i * 10000000) == (i > 0));
+    }
+    space_navigation_queue_claim(90);
+    assert(g_space_navigation_claim.active && g_space_navigation_claim.steps == 3);
+    assert(g_space_navigation_claim.gap == 10000000);
+
+    assert(!space_navigation_queue_join(93, SPACE_NAVIGATION_PRESS, at + 30000000));
+    space_navigation_queue_claim(93);
+    assert(g_space_navigation_claim.steps == 1 && !g_space_navigation_claim.repeat);
+
+    assert(!space_navigation_queue_join(94, -SPACE_NAVIGATION_PRESS, at + 40000000));
+    assert(space_navigation_queue_join(95, -1, at + 50000000));
+    space_navigation_queue_claim(94);
+    assert(g_space_navigation_claim.steps == -1 && !g_space_navigation_claim.repeat);
+    assert(!g_space_navigation_queue.first && !g_space_navigation_queue.last);
+}
+
 // A claim tells how quickly its presses came: the shortest time between two
 // of its requests; first and last timestamps preserve its ingress interval.
 static void test_gaps(void)
@@ -311,6 +335,11 @@ int main(void)
     assert(DIRECTION("space", "--navigate", "focus", "4") == SPACE_NAVIGATION_ABSOLUTE);
     assert(DIRECTION("space", "--navigate", "move", "next") == 0);
     assert(DIRECTION("space", "--navigate", "focus", "nexts") == 0);
+
+    assert(DIRECTION("space", "--navigate", "step", "next") == SPACE_NAVIGATION_PRESS);
+    assert(DIRECTION("space", "--navigate", "step", "prev", "veil", "0.2") == -SPACE_NAVIGATION_PRESS);
+    assert(DIRECTION("space", "--navigate", "step", "4") == SPACE_NAVIGATION_ABSOLUTE);
+    assert(DIRECTION("space", "--navigate", "steps", "next") == 0);
     assert(DIRECTION("space", "--navigate", "focus", "") == 0);
     assert(DIRECTION("space", "--navigate", "focus", "next", "") == 0);
     assert(DIRECTION("space", "--navigate", "focus", "next", "veil", "") == 0);
@@ -374,6 +403,7 @@ int main(void)
     test_allocation_failure();
     test_concurrent_groups();
     test_repeat_groups();
+    test_steps();
     test_gaps();
     test_accept();
     test_withdraw();
