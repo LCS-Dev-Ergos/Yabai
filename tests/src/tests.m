@@ -139,11 +139,13 @@ typedef TEST_SIG(function);
 #include "sa_install.c"
 #include "resource_lifetime.c"
 #include "application_observation.c"
+#include "service_label.c"
 
 #define TEST_ENTRY(name) { #name, test_##name },
 #define TEST_LIST                                              \
     TEST_ENTRY(application_observation)                        \
     TEST_ENTRY(opacity_policy)                                 \
+    TEST_ENTRY(service_relabel)                                \
     TEST_ENTRY(string_escape)                                  \
     TEST_ENTRY(daemon_message_bounded_read)                    \
     TEST_ENTRY(daemon_message_bounded_reply)                   \

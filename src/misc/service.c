@@ -2,8 +2,12 @@
 // Runs in the short-lived process of the --*-service options.
 
 #define _PATH_LAUNCHCTL   "/bin/launchctl"
-#define _NAME_YABAI_PLIST "com.asmvik.yabai"
+#define _NAME_YABAI_PLIST "com.lcs.yabai"
 #define _PATH_YABAI_PLIST "%s/Library/LaunchAgents/"_NAME_YABAI_PLIST".plist"
+
+// The label up to 8.0.6, which is also the original yabai's.
+#define _NAME_LEGACY_PLIST "com.asmvik.yabai"
+#define _PATH_LEGACY_PLIST "%s/Library/LaunchAgents/"_NAME_LEGACY_PLIST".plist"
 
 #define _YABAI_PLIST \
     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" \
@@ -77,7 +81,7 @@ static int safe_exec(char *const argv[], bool suppress_output)
     }
 }
 
-static char *populate_plist_path(void)
+static char *populate_plist_path(const char *format)
 {
     CFStringRef home_ref = (__bridge CFStringRef) NSHomeDirectoryForUser(NULL);
     char *home = home_ref ? cfstring_copy(home_ref) : NULL;
@@ -86,14 +90,14 @@ static char *populate_plist_path(void)
         error("yabai: unable to retrieve home directory! abort..\n");
     }
 
-    int size = strlen(_PATH_YABAI_PLIST)-2 + strlen(home) + 1;
+    int size = strlen(format)-2 + strlen(home) + 1;
     char *result = malloc(size);
     if (!result) {
         error("yabai: could not allocate memory for plist path! abort..\n");
     }
 
     memset(result, 0, size);
-    snprintf(result, size, _PATH_YABAI_PLIST, home);
+    snprintf(result, size, format, home);
 
     return result;
 }
@@ -168,9 +172,82 @@ static int service_install_internal(char *yabai_plist_path)
     return result;
 }
 
+// Writes the service file at legacy_path to path under this version's label,
+// with whatever its user changed in it. False, and nothing is written, when the
+// file starts another binary than exe_path, as the original yabai's does.
+static bool service_relabel(char *legacy_path, char *path, char *exe_path)
+{
+    NSMutableDictionary *plist = [NSMutableDictionary dictionaryWithContentsOfFile:[NSString stringWithUTF8String:legacy_path]];
+    NSArray *arguments = plist[@"ProgramArguments"];
+    if (![arguments isKindOfClass:[NSArray class]] || ![arguments.firstObject isEqual:[NSString stringWithUTF8String:exe_path]]) {
+        return false;
+    }
+
+    plist[@"Label"] = @_NAME_YABAI_PLIST;
+    return [plist writeToFile:[NSString stringWithUTF8String:path] atomically:YES];
+}
+
+//
+// NOTE: A service that an earlier version installed for this binary moves to the
+// new label before any other service option looks for it, and is running
+// afterwards if it was loaded. launchd starts every file in LaunchAgents at
+// login, so one that was not loaded stays stopped only if it is disabled.
+//
+
+static bool service_migrate(char *yabai_plist_path)
+{
+    bool result = false;
+    char *legacy_plist_path = populate_plist_path(_PATH_LEGACY_PLIST);
+    if (!file_exists(legacy_plist_path) || file_exists(yabai_plist_path)) goto out;
+
+    char exe_path[4096];
+    unsigned int exe_path_size = sizeof(exe_path);
+    if (_NSGetExecutablePath(exe_path, &exe_path_size) < 0) goto out;
+    if (!service_relabel(legacy_plist_path, yabai_plist_path, exe_path)) goto out;
+
+    char domain_target[MAXLEN];
+    snprintf(domain_target, sizeof(domain_target), "gui/%d", getuid());
+
+    char legacy_target[MAXLEN];
+    snprintf(legacy_target, sizeof(legacy_target), "gui/%d/%s", getuid(), _NAME_LEGACY_PLIST);
+
+    char service_target[MAXLEN];
+    snprintf(service_target, sizeof(service_target), "gui/%d/%s", getuid(), _NAME_YABAI_PLIST);
+
+    const char *const print_args[]     = { _PATH_LAUNCHCTL, "print", legacy_target, NULL };
+    const char *const bootout_args[]   = { _PATH_LAUNCHCTL, "bootout", legacy_target, NULL };
+    const char *const enable_args[]    = { _PATH_LAUNCHCTL, "enable", service_target, NULL };
+    const char *const disable_args[]   = { _PATH_LAUNCHCTL, "disable", service_target, NULL };
+    const char *const bootstrap_args[] = { _PATH_LAUNCHCTL, "bootstrap", domain_target, yabai_plist_path, NULL };
+
+    if (safe_exec((char *const*)print_args, true) == 0) {
+        safe_exec((char *const*)bootout_args, false);
+        safe_exec((char *const*)enable_args, false);
+        safe_exec((char *const*)bootstrap_args, false);
+    } else {
+        safe_exec((char *const*)disable_args, false);
+    }
+
+    unlink(legacy_plist_path);
+    result = true;
+    warn("yabai: service '%s' is now '%s'.\n", _NAME_LEGACY_PLIST, _NAME_YABAI_PLIST);
+
+out:
+    free(legacy_plist_path);
+    return result;
+}
+
+static char *service_plist_path(void)
+{
+    char *yabai_plist_path = populate_plist_path(_PATH_YABAI_PLIST);
+    service_migrate(yabai_plist_path);
+    return yabai_plist_path;
+}
+
 int service_install(void)
 {
-    char *yabai_plist_path = populate_plist_path();
+    char *yabai_plist_path = populate_plist_path(_PATH_YABAI_PLIST);
+    if (service_migrate(yabai_plist_path)) return 0;
 
     if (file_exists(yabai_plist_path)) {
         error("yabai: service file '%s' is already installed! abort..\n", yabai_plist_path);
@@ -181,7 +258,7 @@ int service_install(void)
 
 int service_uninstall(void)
 {
-    char *yabai_plist_path = populate_plist_path();
+    char *yabai_plist_path = service_plist_path();
 
     if (!file_exists(yabai_plist_path)) {
         error("yabai: service file '%s' is not installed! abort..\n", yabai_plist_path);
@@ -192,7 +269,7 @@ int service_uninstall(void)
 
 int service_start(void)
 {
-    char *yabai_plist_path = populate_plist_path();
+    char *yabai_plist_path = service_plist_path();
     if (!file_exists(yabai_plist_path)) {
         warn("yabai: service file '%s' is not installed! attempting installation..\n", yabai_plist_path);
 
@@ -249,7 +326,7 @@ int service_start(void)
 
 int service_restart(void)
 {
-    char *yabai_plist_path = populate_plist_path();
+    char *yabai_plist_path = service_plist_path();
     if (!file_exists(yabai_plist_path)) {
         error("yabai: service file '%s' is not installed! abort..\n", yabai_plist_path);
     }
@@ -263,7 +340,7 @@ int service_restart(void)
 
 int service_stop(void)
 {
-    char *yabai_plist_path = populate_plist_path();
+    char *yabai_plist_path = service_plist_path();
     if (!file_exists(yabai_plist_path)) {
         error("yabai: service file '%s' is not installed! abort..\n", yabai_plist_path);
     }

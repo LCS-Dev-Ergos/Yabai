@@ -47,11 +47,12 @@ Options
 
 *--install-service*::
     Writes a launchd service file to disk. +
-    Path is ~/Library/LaunchAgents/com.asmvik.yabai.plist.
+    Path is ~/Library/LaunchAgents/com.lcs.yabai.plist. +
+    Every service option first renames a service that yabai 8.0.6 or earlier installed for the same binary as com.asmvik.yabai.
 
 *--uninstall-service*::
     Removes a launchd service file from disk. +
-    Path is ~/Library/LaunchAgents/com.asmvik.yabai.plist.
+    Path is ~/Library/LaunchAgents/com.lcs.yabai.plist.
 
 *--start-service*::
     Enables, loads, and starts the launchd service. +

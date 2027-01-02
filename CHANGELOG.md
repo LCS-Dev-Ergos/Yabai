@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `space --navigate step next|prev`, for scripts: like `focus`, but requests less than 75 ms apart each move a Desktop instead of counting as a held key
 
 ### Changed
+- The launchd service is `com.lcs.yabai` instead of `com.asmvik.yabai`, the original yabai's label. The next `--*-service` option renames a service installed for the same binary and leaves any other alone; scripts that name the service to `launchctl` need the new label. The signing identifier stays `com.asmvik.yabai`, so macOS keeps the permissions it gave yabai
 - The payload answers every request, and its version is now `8.1.0`: `sudo yabai --load-sa` installs it and restarts Dock. Run it after updating: until the new payload is loaded, commands that go through Dock work but report an error
 
 ### Fixed

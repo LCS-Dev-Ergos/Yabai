@@ -20,6 +20,7 @@ extern int (*const unit_client_exchange)(int sockfd, const char *request, size_t
 
 // misc.m
 extern void (*const unit_cgimage_restore_alpha_pixels)(uint32_t *pixel, size_t pixel_count);
+extern bool (*const unit_service_relabel)(char *legacy_path, char *path, char *exe_path);
 
 // navigation_effects.m
 extern bool (*const unit_space_navigation_number)(struct token token, float *number);
