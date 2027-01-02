@@ -203,8 +203,8 @@ animations, since fixed.
 loop: the animation table, each animation's `skip` and the proxy of an animation
 still in the table. It is never held across a request to Dock, which can take up
 to a second, or to JankyBorders, which is given up after 100 ms for each message
-its full queue does not accept. When an animation cannot be set up, its windows
-go straight to their frames.
+its full queue does not accept. When an animation cannot be set up, or none of
+its windows would move, they go straight to their frames.
 
 ### Dock Payload
 

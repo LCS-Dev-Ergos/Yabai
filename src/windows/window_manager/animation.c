@@ -347,11 +347,33 @@ fail:
     window_manager_set_window_list_frames(window_list, window_count);
 }
 
+// Whether every window is already at its frame, as the window server has it, and
+// none is being animated: an animation would only hold up the event loop while
+// it captures them. Happens for a whole Desktop on its first visit.
+static bool window_manager_window_list_is_still(struct window_capture *window_list, int window_count)
+{
+    for (int i = 0; i < window_count; ++i) {
+        struct window_capture *capture = &window_list[i];
+
+        pthread_mutex_lock(&g_window_manager.window_animations_lock);
+        bool animated = table_find(&g_window_manager.window_animations_table, &capture->window->id) != NULL;
+        pthread_mutex_unlock(&g_window_manager.window_animations_lock);
+        if (animated) return false;
+
+        CGRect frame;
+        if (SLSGetWindowBounds(g_connection, capture->window->id, &frame) != kCGErrorSuccess) return false;
+        if (fabs(frame.origin.x - capture->x) >= 1.0 || fabs(frame.size.width  - capture->w) >= 1.0) return false;
+        if (fabs(frame.origin.y - capture->y) >= 1.0 || fabs(frame.size.height - capture->h) >= 1.0) return false;
+    }
+
+    return true;
+}
+
 void window_manager_animate_window_list(struct window_capture *window_list, int window_count)
 {
     TIME_FUNCTION;
 
-    if (g_window_manager.window_animation_duration) {
+    if (g_window_manager.window_animation_duration && !window_manager_window_list_is_still(window_list, window_count)) {
         window_manager_animate_window_list_async(window_list, window_count);
     } else {
         window_manager_set_window_list_frames(window_list, window_count);
@@ -360,13 +382,7 @@ void window_manager_animate_window_list(struct window_capture *window_list, int 
 
 void window_manager_animate_window(struct window_capture capture)
 {
-    TIME_FUNCTION;
-
-    if (g_window_manager.window_animation_duration) {
-        window_manager_animate_window_list_async(&capture, 1);
-    } else {
-        window_manager_set_window_frame(capture.window, capture.x, capture.y, capture.w, capture.h);
-    }
+    window_manager_animate_window_list(&capture, 1);
 }
 
 void window_manager_set_window_frame(struct window *window, float x, float y, float width, float height)

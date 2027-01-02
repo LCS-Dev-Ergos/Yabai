@@ -12,6 +12,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `make` runs the CMake presets instead of a build of its own: `make release` builds into `build/release/bin`, and `make help` lists the rest. The targets `install`, `asan`, `tsan`, `icon`, `sign`, `archive` and `publish` are gone
 - The launchd service is `com.lcs.yabai` instead of `com.asmvik.yabai`, the original yabai's label. The next `--*-service` option renames a service installed for the same binary and leaves any other alone; scripts that name the service to `launchctl` need the new label. The signing identifier stays `com.asmvik.yabai`, so macOS keeps the permissions it gave yabai
 - The payload answers every request, and its version is now `8.1.0`: `sudo yabai --load-sa` installs it and restarts Dock. Run it after updating: until the new payload is loaded, commands that go through Dock work but report an error
+- Windows already at their frames are not animated. With `window_animation_duration` set, the first visit to each Desktop after yabai started captured and animated windows that did not move, and held up everything else for about 100 ms
 
 ### Fixed
 - `query --displays` and `query --spaces` print `[]` while no display is active, such as when the only one sleeps, instead of a list that never closes. A display without Spaces no longer breaks the list either
