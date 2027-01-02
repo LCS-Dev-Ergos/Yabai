@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [8.1.0] - 2027-01-02
 ### Added
 - `space --navigate step next|prev`, for scripts: like `focus`, but requests less than 75 ms apart each move a Desktop instead of counting as a held key
 
@@ -20,6 +22,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `space --focus` no longer does nothing when the payload is loaded but cannot switch Desktops: it uses the gesture it uses without the scripting addition
 - Destroying the active Desktop never leaves Dock without a current Desktop
 - A payload that cannot start its request thread says so in the log, instead of reporting that it listens
+
+### Verification and limits
+- Debug, ASan/UBSan, TSan/UBSan and Release run every test, the payload's and the messages' fuzzers ran clean, and the analyzer reports nothing
+- Checked live on macOS 27.4 beta, signed builds, one display, with the scripting addition loaded: every kind of request to Dock, also with Dock stopped; `space --navigate step` from 10 to 100 ms apart; every `--*-service` option, and the rename of a loaded and of a stopped service; about 150 quick layout operations
+- The Desktop changes of 40 visits, 20 of them the first after yabai started, held up the daemon for 561 ms in all instead of 1455 ms, counting those over 10 ms
+- Not checked live: the new payload on several displays, on Intel and before macOS 27; `query` while no display is active; an update through `scripts/install.sh` of a Mac that runs the old service
+- Installing this release restarts Dock once, when the new payload is loaded
 
 ## [8.0.6] - 2026-12-29
 ### Added
@@ -1055,7 +1064,8 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 ### Added
 - First official release
 
-[Unreleased]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.6...HEAD
+[Unreleased]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.1.0...HEAD
+[8.1.0]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.6...v8.1.0
 [8.0.6]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.5...v8.0.6
 [8.0.5]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.4...v8.0.5
 [8.0.4]: https://github.com/LCS-Dev-Ergos/Yabai/compare/v8.0.3...v8.0.4
