@@ -9,6 +9,10 @@ cmake --build --preset debug --parallel
 ctest --preset debug
 ```
 
+The `Makefile` shortens these commands: `make test` does the same, `make test
+PRESET=release` uses another preset, `make check` runs the local gates, and
+`make help` lists the rest.
+
 `release` uses the same tests with an optimized build. Pass
 `-DYABAI_LINK_COMPILE_COMMANDS=OFF` when configuring to avoid changing the
 editor's root `compile_commands.json` symlink.
@@ -259,8 +263,8 @@ For a signed daemon that enforces its designated requirement, set
 Launching a process per request adds client overhead to timing measurements.
 
 An unsigned local daemon/payload pair can be compiled explicitly with
-`cmake --preset debug -DYABAI_ALLOW_UNSIGNED_LOCAL=ON` or
-`make UNSIGNED_LOCAL=1`. The default build rejects unsigned socket peers.
+`cmake --preset debug -DYABAI_ALLOW_UNSIGNED_LOCAL=ON`. The default build rejects
+unsigned socket peers.
 Never use the local option for a release; it applies to both socket servers.
 Installing a build or running `sudo yabai --load-sa` can restart Dock (see
 [scripting addition](OSAX.md)); it is a manual step, never automated. Restore

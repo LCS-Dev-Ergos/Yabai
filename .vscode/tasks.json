@@ -4,7 +4,6 @@
   //
   // CMake tasks use the presets in CMakePresets.json; each preset builds into
   // build/<preset>/ and points the root compile_commands.json at itself.
-  // The makefile task reproduces the upstream build in bin/ for comparison.
   // The service tasks stop and start the nix-darwin agent around the launch
   // configurations in launch.json.
   //
@@ -46,16 +45,6 @@
       "group": "test",
       "problemMatcher": [],
       "detail": "Build and check the scripting-addition patterns against this Mac's Dock"
-    },
-
-    //===----- UPSTREAM --------------------------------------------------------===//
-    {
-      "label": "Make: Build (upstream makefile)",
-      "type": "shell",
-      "command": "make",
-      "args": ["install"],
-      "problemMatcher": ["$gcc"],
-      "detail": "Optimised build with the upstream makefile into bin/yabai"
     },
 
     //===----- RUN -------------------------------------------------------------===//
