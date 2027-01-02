@@ -14,6 +14,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The payload answers every request, and its version is now `8.1.0`: `sudo yabai --load-sa` installs it and restarts Dock. Run it after updating: until the new payload is loaded, commands that go through Dock work but report an error
 
 ### Fixed
+- `query --displays` and `query --spaces` print `[]` while no display is active, such as when the only one sleeps, instead of a list that never closes. A display without Spaces no longer breaks the list either
 - Commands that go through Dock, such as `space --create`, `space --destroy`, `space --move`, `window --raise` and `window --opacity`, report an error when the payload refuses them or does not answer within a second, instead of success
 - `space --focus` no longer does nothing when the payload is loaded but cannot switch Desktops: it uses the gesture it uses without the scripting addition
 - Destroying the active Desktop never leaves Dock without a current Desktop

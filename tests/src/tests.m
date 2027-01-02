@@ -122,6 +122,7 @@ typedef TEST_SIG(function);
 #include "command_domains.c"
 #include "command_values.c"
 #include "query_labels.c"
+#include "query_lists.c"
 #include "duplicate_keys.c"
 #include "pattern_cost.c"
 #include "config_file.c"
@@ -193,6 +194,7 @@ typedef TEST_SIG(function);
     TEST_ENTRY(rule_grid_bounds)                              \
     TEST_ENTRY(scratchpad_reserved_names)                     \
     TEST_ENTRY(query_label_escape)                            \
+    TEST_ENTRY(query_lists)                                   \
     TEST_ENTRY(duplicate_rule_and_signal_keys)                \
     TEST_ENTRY(rule_scratchpad_released)                      \
     TEST_ENTRY(pattern_cost_bounds)                           \

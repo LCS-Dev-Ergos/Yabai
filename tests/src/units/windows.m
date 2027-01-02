@@ -2,6 +2,7 @@
 #pragma weak window_manager_focused_window
 #pragma weak window_manager_make_window_floating
 #pragma weak window_manager_make_window_sticky
+#pragma weak window_space_list
 
 #include "../../../src/windows/windows.m"
 #include "../units.h"
