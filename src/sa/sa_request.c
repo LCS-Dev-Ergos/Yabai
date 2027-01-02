@@ -16,23 +16,24 @@ static bool scripting_addition_refuse(const char *function)
     return false;
 }
 
-static bool scripting_addition_send_bytes(char *bytes, int length)
+// Sends one request and waits for the payload's answer, one byte sent once the
+// request has been handled.
+static enum sa_result scripting_addition_exchange(char *bytes, int length)
 {
     int sockfd;
-    char dummy;
-    bool result = false;
+    enum sa_result result = SA_RESULT_FAILED;
 
     if (socket_open(&sockfd)) {
         // A Dock that stops answering must not hold the event loop.
         struct timeval timeout = { .tv_sec = 1 };
         setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
 
-        if (socket_connect(sockfd, g_sa_socket_file)) {
-            if (send(sockfd, bytes, length, 0) != -1) {
-                ssize_t received = recv(sockfd, &dummy, 1, 0);
-                uint8_t opcode = bytes[sizeof(int16_t)];
-                bool replies = opcode == SA_OPCODE_WINDOW_OPACITY_BATCH;
-                result = !replies || (received == 1 && dummy == 'k');
+        if (socket_connect(sockfd, g_sa_socket_file) && send(sockfd, bytes, length, 0) == length) {
+            char reply;
+            if (recv(sockfd, &reply, sizeof(reply), 0) != sizeof(reply)) {
+                result = SA_RESULT_UNCONFIRMED;
+            } else if (reply == SA_REPLY_DONE) {
+                result = SA_RESULT_DONE;
             }
         }
 
@@ -42,11 +43,24 @@ static bool scripting_addition_send_bytes(char *bytes, int length)
     return result;
 }
 
+static bool scripting_addition_send_bytes(char *bytes, int length)
+{
+    return scripting_addition_exchange(bytes, length) == SA_RESULT_DONE;
+}
+
+enum sa_result scripting_addition_try_focus_space(uint64_t sid)
+{
+    char bytes[sizeof(int16_t) + 1 + sizeof(sid)];
+    int16_t length = sizeof(bytes) - sizeof(length);
+    memcpy(bytes, &length, sizeof(length));
+    bytes[sizeof(length)] = SA_OPCODE_SPACE_FOCUS;
+    memcpy(bytes + sizeof(length) + 1, &sid, sizeof(sid));
+    return scripting_addition_exchange(bytes, sizeof(bytes));
+}
+
 bool scripting_addition_focus_space(uint64_t sid)
 {
-    sa_payload_init();
-    pack(sid);
-    return sa_payload_send(SA_OPCODE_SPACE_FOCUS);
+    return scripting_addition_try_focus_space(sid) == SA_RESULT_DONE;
 }
 
 bool scripting_addition_create_space(uint64_t sid)

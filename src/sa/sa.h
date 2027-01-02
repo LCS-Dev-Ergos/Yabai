@@ -25,9 +25,21 @@ int scripting_addition_load(void);
 int scripting_addition_uninstall(void);
 bool scripting_addition_is_sip_friendly(void);
 
+// How a request ended. An unconfirmed one reached Dock, which did not answer in
+// time: it may still be carried out, so it must not be replaced by another way
+// of doing the same unless doing it twice is harmless.
+enum sa_result
+{
+    SA_RESULT_FAILED,
+    SA_RESULT_UNCONFIRMED,
+    SA_RESULT_DONE
+};
+
+// The functions that return a bool are true only for SA_RESULT_DONE.
 bool scripting_addition_create_space(uint64_t sid);
 bool scripting_addition_destroy_space(uint64_t sid);
 bool scripting_addition_focus_space(uint64_t sid);
+enum sa_result scripting_addition_try_focus_space(uint64_t sid);
 bool scripting_addition_move_space_to_display(uint64_t src_sid, uint64_t dst_sid, uint64_t src_prev_sid, bool focus);
 bool scripting_addition_move_space_after_space(uint64_t src_sid, uint64_t dst_sid, bool focus);
 bool scripting_addition_move_window(uint32_t wid, int x, int y);

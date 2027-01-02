@@ -42,7 +42,7 @@
 
 #define page_align(addr) (vm_address_t)((uintptr_t)(addr) & (~(vm_page_size - 1)))
 #define try_unpack(v) (message + sizeof(v) <= message_end ? (memcpy(&v, message, sizeof(v)), message += sizeof(v), true) : false)
-#define unpack(v) if (!try_unpack(v)) return
+#define unpack(v) if (!try_unpack(v)) return false
 #define unpack_capacity(size) ((message_end - message) / (int)(size))
 
 static char *message_end;
@@ -536,17 +536,18 @@ static void space_move_to_display_index(uint64_t source_space_id, uint64_t dest_
     }
 }
 
-static void space_move(uint64_t source_space_id, uint64_t dest_space_id, uint64_t source_prev_space_id, bool focus_dest_space)
+static bool space_move(uint64_t source_space_id, uint64_t dest_space_id, uint64_t source_prev_space_id, bool focus_dest_space)
 {
     CFStringRef source_display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), source_space_id);
-    if (!source_display_uuid) return;
+    if (!source_display_uuid) return false;
 
     CFStringRef dest_display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), dest_space_id);
     if (!dest_display_uuid) {
         CFRelease(source_display_uuid);
-        return;
+        return false;
     }
 
+    bool result = false;
     uint32_t dest_index = 0;
     if (macOSGoldenGate && !space_move_index(source_display_uuid, dest_display_uuid, source_space_id, dest_space_id, &dest_index)) {
         goto out;
@@ -597,15 +598,18 @@ static void space_move(uint64_t source_space_id, uint64_t dest_space_id, uint64_
         set_ivar_value(dest_display_space, "_currentSpace", [source_space retain]);
     }
 
+    result = true;
+
 out:
     CFRelease(source_display_uuid);
     CFRelease(dest_display_uuid);
+    return result;
 }
 
-static void do_space_move(char *message)
+static bool do_space_move(char *message)
 {
-    if (dock_spaces == nil || move_space_fp == 0) return;
-    if (!macOSGoldenGate && dp_desktop_picture_manager == nil) return;
+    if (dock_spaces == nil || move_space_fp == 0) return false;
+    if (!macOSGoldenGate && dp_desktop_picture_manager == nil) return false;
 
     uint64_t source_space_id, dest_space_id, source_prev_space_id;
     unpack(source_space_id);
@@ -617,24 +621,26 @@ static void do_space_move(char *message)
     unpack(focus_dest_space);
 
     if (macOSGoldenGate) {
+        __block bool moved = false;
         dispatch_sync(dispatch_get_main_queue(), ^{
-            space_move(source_space_id, dest_space_id, source_prev_space_id, focus_dest_space);
+            moved = space_move(source_space_id, dest_space_id, source_prev_space_id, focus_dest_space);
         });
-    } else {
-        space_move(source_space_id, dest_space_id, source_prev_space_id, focus_dest_space);
+        return moved;
     }
+
+    return space_move(source_space_id, dest_space_id, source_prev_space_id, focus_dest_space);
 }
 
 typedef void (*remove_space_call)(id space, id display_space, id dock_spaces, uint64_t space_id1, uint64_t space_id2);
-static void do_space_destroy(char *message)
+static bool do_space_destroy(char *message)
 {
-    if (dock_spaces == nil || remove_space_fp == 0) return;
+    if (dock_spaces == nil || remove_space_fp == 0) return false;
 
     uint64_t space_id;
     unpack(space_id);
 
     CFStringRef display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), space_id);
-    if (!display_uuid) return;
+    if (!display_uuid) return false;
 
     uint64_t active_space_id = SLSManagedDisplayGetCurrentSpace(SLSMainConnectionID(), display_uuid);
 
@@ -643,7 +649,7 @@ static void do_space_destroy(char *message)
 
     if (space == nil || display_space == nil) {
         CFRelease(display_uuid);
-        return;
+        return false;
     }
 
     dispatch_sync(dispatch_get_main_queue(), ^{
@@ -653,22 +659,27 @@ static void do_space_destroy(char *message)
     if (active_space_id == space_id) {
         uint64_t dest_space_id = SLSManagedDisplayGetCurrentSpace(SLSMainConnectionID(), display_uuid);
         id dest_space = space_for_display_with_id(display_uuid, dest_space_id);
-        set_ivar_value(display_space, "_currentSpace", [dest_space retain]);
+
+        // As in space_move: never store nil. Dock keeps the Space it had.
+        if (dest_space) set_ivar_value(display_space, "_currentSpace", [dest_space retain]);
     }
 
     CFRelease(display_uuid);
+
+    return true;
 }
 
-static void do_space_create(char *message)
+static bool do_space_create(char *message)
 {
-    if (dock_spaces == nil || add_space_fp == 0) return;
+    if (dock_spaces == nil || add_space_fp == 0) return false;
 
     uint64_t space_id;
     unpack(space_id);
 
     CFStringRef __block display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), space_id);
-    if (!display_uuid) return;
+    if (!display_uuid) return false;
 
+    __block bool created = false;
     dispatch_sync(dispatch_get_main_queue(), ^{
         id display_space = display_space_for_display_uuid(display_uuid);
         if (display_space != nil) {
@@ -677,9 +688,11 @@ static void do_space_create(char *message)
                          : [[objc_getClass("Dock.ManagedSpace") alloc] init];
             asm__call_add_space(new_space, display_space, add_space_fp);
             [new_space release];
+            created = true;
         }
         CFRelease(display_uuid);
     });
+    return created;
 }
 
 static inline id current_space_for_display(CFStringRef display_uuid, uint64_t space_id)
@@ -703,21 +716,24 @@ static inline id current_space_for_display(CFStringRef display_uuid, uint64_t sp
     return nil;
 }
 
-static void do_space_focus(char *message)
+static bool do_space_focus(char *message)
 {
-    if (dock_spaces == nil) return;
+    if (dock_spaces == nil) return false;
 
     uint64_t dest_space_id;
     unpack(dest_space_id);
 
+    bool focused = false;
     if (dest_space_id) {
         CFStringRef dest_display = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), dest_space_id);
-        if (!dest_display) return;
+        if (!dest_display) return false;
 
         id source_space = current_space_for_display(dest_display, dest_space_id);
         uint64_t source_space_id = get_space_id(source_space);
 
-        if (source_space_id != dest_space_id) {
+        if (source_space_id == dest_space_id) {
+            focused = true;
+        } else {
             id dest_space = space_for_display_with_id(dest_display, dest_space_id);
             if (dest_space != nil) {
                 id display_space = display_space_for_space_with_id(source_space_id);
@@ -728,30 +744,32 @@ static void do_space_focus(char *message)
                     SLSHideSpaces(SLSMainConnectionID(), (__bridge CFArrayRef) ns_source_space);
                     SLSManagedDisplaySetCurrentSpace(SLSMainConnectionID(), dest_display, dest_space_id);
                     set_ivar_value(display_space, "_currentSpace", [dest_space retain]);
+                    focused = true;
                 }
             }
         }
 
         CFRelease(dest_display);
     }
+    return focused;
 }
 
-static void do_window_scale(char *message)
+static bool do_window_scale(char *message)
 {
     uint32_t wid;
     unpack(wid);
-    if (!wid) return;
+    if (!wid) return false;
 
     CGRect frame = {};
-    if (SLSGetWindowBounds(SLSMainConnectionID(), wid, &frame) != 0) return;
+    if (SLSGetWindowBounds(SLSMainConnectionID(), wid, &frame) != 0) return false;
     if (!isfinite(frame.origin.x) || !isfinite(frame.origin.y) ||
         !isfinite(frame.size.width) || !isfinite(frame.size.height) ||
-        !(frame.size.width > 0.0 && frame.size.height > 0.0)) return;
+        !(frame.size.width > 0.0 && frame.size.height > 0.0)) return false;
     CGAffineTransform original_transform = CGAffineTransformMakeTranslation(-frame.origin.x, -frame.origin.y);
 
     // Without the current transform we cannot tell whether to scale or restore.
     CGAffineTransform current_transform;
-    if (SLSGetWindowTransform(SLSMainConnectionID(), wid, &current_transform) != 0) return;
+    if (SLSGetWindowTransform(SLSMainConnectionID(), wid, &current_transform) != 0) return false;
 
     if (CGAffineTransformEqualToTransform(current_transform, original_transform)) {
         float dx, dy, dw, dh;
@@ -766,18 +784,18 @@ static void do_window_scale(char *message)
         //
 
         if (!isfinite(dx) || !isfinite(dy) || !isfinite(dh) ||
-            !(dw >= 4.0f && dw <= 65536.0f)) return;
+            !(dw >= 4.0f && dw <= 65536.0f)) return false;
 
         int target_width = dw / 4;
         double height = (double) target_width * frame.size.height / frame.size.width;
         // Check the floating result before converting it to an integer.
-        if (!isfinite(height) || height < 1.0 || height > INT_MAX) return;
+        if (!isfinite(height) || height < 1.0 || height > INT_MAX) return false;
         int target_height = (int) height;
 
         CGFloat x_scale = frame.size.width / target_width;
         CGFloat y_scale = frame.size.height / target_height;
         if (!isfinite(x_scale) || !isfinite(y_scale) ||
-            !(x_scale > 0.0 && y_scale > 0.0)) return;
+            !(x_scale > 0.0 && y_scale > 0.0)) return false;
 
         CGFloat transformed_x = -(dx + dw) + (frame.size.width / x_scale);
         CGFloat transformed_y = -dy;
@@ -786,18 +804,20 @@ static void do_window_scale(char *message)
         CGAffineTransform transform = CGAffineTransformTranslate(scale, transformed_x, transformed_y);
         if (!isfinite(transform.a) || !isfinite(transform.b) ||
             !isfinite(transform.c) || !isfinite(transform.d) ||
-            !isfinite(transform.tx) || !isfinite(transform.ty)) return;
+            !isfinite(transform.tx) || !isfinite(transform.ty)) return false;
         SLSSetWindowTransform(SLSMainConnectionID(), wid, transform);
     } else {
         SLSSetWindowTransform(SLSMainConnectionID(), wid, original_transform);
     }
+
+    return true;
 }
 
-static void do_window_move(char *message)
+static bool do_window_move(char *message)
 {
     uint32_t wid;
     unpack(wid);
-    if (!wid) return;
+    if (!wid) return false;
 
     int x, y;
     unpack(x);
@@ -808,6 +828,8 @@ static void do_window_move(char *message)
 
     NSArray *window_list = @[ @(wid) ];
     SLSReassociateWindowsSpacesByGeometry(SLSMainConnectionID(), (__bridge CFArrayRef) window_list);
+
+    return true;
 }
 
 #include "window_fade.c"
@@ -815,7 +837,7 @@ static void do_window_move(char *message)
 #include "window_fade_navigation.c"
 #include "window_opacity_handlers.c"
 
-static void do_window_opacity(char *message)
+static bool do_window_opacity(char *message)
 {
     uint32_t wid;
     unpack(wid);
@@ -824,9 +846,11 @@ static void do_window_opacity(char *message)
     unpack(alpha);
 
     window_fade_set(wid, alpha, 0.0f);
+
+    return true;
 }
 
-static void do_window_opacity_fade(char *message)
+static bool do_window_opacity_fade(char *message)
 {
     uint32_t wid;
     unpack(wid);
@@ -836,25 +860,29 @@ static void do_window_opacity_fade(char *message)
     unpack(duration);
 
     window_fade_set(wid, alpha, duration);
+
+    return true;
 }
 
-static void do_window_layer(char *message)
+static bool do_window_layer(char *message)
 {
     uint32_t wid;
     unpack(wid);
-    if (!wid) return;
+    if (!wid) return false;
 
     int layer;
     unpack(layer);
 
     SLSSetWindowSubLevel(SLSMainConnectionID(), wid, CGWindowLevelForKey(layer));
+
+    return true;
 }
 
-static void do_window_sticky(char *message)
+static bool do_window_sticky(char *message)
 {
     uint32_t wid;
     unpack(wid);
-    if (!wid) return;
+    if (!wid) return false;
 
     uint8_t value;
     unpack(value);
@@ -865,12 +893,14 @@ static void do_window_sticky(char *message)
     } else {
         SLSClearWindowTags(SLSMainConnectionID(), wid, &tags, 64);
     }
+
+    return true;
 }
 
 typedef void (*focus_window_call)(ProcessSerialNumber psn, uint32_t wid);
-static void do_window_focus(char *message)
+static bool do_window_focus(char *message)
 {
-    if (set_front_window_fp == 0) return;
+    if (set_front_window_fp == 0) return false;
 
     int window_connection;
     ProcessSerialNumber window_psn;
@@ -882,13 +912,15 @@ static void do_window_focus(char *message)
     SLSGetConnectionPSN(SLSMainConnectionID(), &window_psn);
 
     ((focus_window_call) set_front_window_fp)(window_psn, wid);
+
+    return true;
 }
 
-static void do_window_shadow(char *message)
+static bool do_window_shadow(char *message)
 {
     uint32_t wid;
     unpack(wid);
-    if (!wid) return;
+    if (!wid) return false;
 
     uint8_t value;
     unpack(value);
@@ -899,6 +931,8 @@ static void do_window_shadow(char *message)
     } else {
         SLSSetWindowTags(SLSMainConnectionID(), wid, &tags, 64);
     }
+
+    return true;
 }
 
 // A zero window ID is a one-word sentinel; every other entry needs a proxy ID.
@@ -915,15 +949,16 @@ static bool proxy_swap_request_complete(const char *cursor, int count)
             cursor += sizeof(uint32_t);
         }
     }
+
     return true;
 }
 
-static void do_window_swap_proxy_in(char *message)
+static bool do_window_swap_proxy_in(char *message)
 {
     int count = 0;
     unpack(count);
     if (count <= 0 || count > unpack_capacity(sizeof(uint32_t)) ||
-        !proxy_swap_request_complete(message, count)) return;
+        !proxy_swap_request_complete(message, count)) return false;
 
     CFTypeRef transaction = SLSTransactionCreate(SLSMainConnectionID());
     for (int i = 0; i < count; ++i) {
@@ -939,14 +974,16 @@ static void do_window_swap_proxy_in(char *message)
     }
     SLSTransactionCommit(transaction, 0);
     CFRelease(transaction);
+
+    return true;
 }
 
-static void do_window_swap_proxy_out(char *message)
+static bool do_window_swap_proxy_out(char *message)
 {
     int count = 0;
     unpack(count);
     if (count <= 0 || count > unpack_capacity(sizeof(uint32_t)) ||
-        !proxy_swap_request_complete(message, count)) return;
+        !proxy_swap_request_complete(message, count)) return false;
 
     CFTypeRef transaction = SLSTransactionCreate(SLSMainConnectionID());
     for (int i = 0; i < count; ++i) {
@@ -962,13 +999,15 @@ static void do_window_swap_proxy_out(char *message)
     }
     SLSTransactionCommit(transaction, 0);
     CFRelease(transaction);
+
+    return true;
 }
 
-static void do_window_order(char *message)
+static bool do_window_order(char *message)
 {
     uint32_t a_wid;
     unpack(a_wid);
-    if (!a_wid) return;
+    if (!a_wid) return false;
 
     int order;
     unpack(order);
@@ -977,13 +1016,15 @@ static void do_window_order(char *message)
     unpack(b_wid);
 
     SLSOrderWindow(SLSMainConnectionID(), a_wid, order, b_wid);
+
+    return true;
 }
 
-static void do_window_order_in(char *message)
+static bool do_window_order_in(char *message)
 {
     int count = 0;
     unpack(count);
-    if (count <= 0 || count > unpack_capacity(sizeof(uint32_t))) return;
+    if (count <= 0 || count > unpack_capacity(sizeof(uint32_t))) return false;
 
     CFTypeRef transaction = SLSTransactionCreate(SLSMainConnectionID());
     for (int i = 0; i < count; ++i) {
@@ -995,6 +1036,8 @@ static void do_window_order_in(char *message)
     }
     SLSTransactionCommit(transaction, 0);
     CFRelease(transaction);
+
+    return true;
 }
 
 static inline CFArrayRef cfarray_create_of_cfnumbers(void *values, size_t size, int count, CFNumberType type)
@@ -1014,14 +1057,14 @@ static inline CFArrayRef cfarray_create_of_cfnumbers(void *values, size_t size, 
     return result;
 }
 
-static void do_window_list_move_to_space(char *message)
+static bool do_window_list_move_to_space(char *message)
 {
     uint64_t sid;
     unpack(sid);
 
     int count = 0;
     unpack(count);
-    if (count <= 0 || count > unpack_capacity(sizeof(uint32_t))) return;
+    if (count <= 0 || count > unpack_capacity(sizeof(uint32_t))) return false;
 
     uint32_t window_list[count];
     memcpy(window_list, message, sizeof(window_list));
@@ -1029,9 +1072,11 @@ static void do_window_list_move_to_space(char *message)
     CFArrayRef window_list_ref = cfarray_create_of_cfnumbers(window_list, sizeof(uint32_t), count, kCFNumberSInt32Type);
     SLSMoveWindowsToManagedSpace(SLSMainConnectionID(), window_list_ref, sid);
     CFRelease(window_list_ref);
+
+    return true;
 }
 
-static void do_window_move_to_space(char *message)
+static bool do_window_move_to_space(char *message)
 {
     uint64_t sid;
     unpack(sid);
@@ -1042,6 +1087,8 @@ static void do_window_move_to_space(char *message)
     CFArrayRef window_list_ref = cfarray_create_of_cfnumbers(&wid, sizeof(uint32_t), 1, kCFNumberSInt32Type);
     SLSMoveWindowsToManagedSpace(SLSMainConnectionID(), window_list_ref, sid);
     CFRelease(window_list_ref);
+
+    return true;
 }
 
 static void do_handshake(int sockfd)
@@ -1069,75 +1116,81 @@ static void do_handshake(int sockfd)
     payload_reply(sockfd, bytes, bytes_length+1);
 }
 
+// Every request is answered once its handler has run. A handler fails when it
+// gave the request up; the status of a WindowServer call it made is not reported.
 static void handle_message(int sockfd, char *message)
 {
     enum sa_opcode op = *message++;
+    bool success = false;
 
     switch (op) {
     case SA_OPCODE_HANDSHAKE: {
         do_handshake(sockfd);
-    } break;
+    } return;
     case SA_OPCODE_SPACE_FOCUS: {
-        do_space_focus(message);
+        success = do_space_focus(message);
     } break;
     case SA_OPCODE_SPACE_CREATE: {
-        do_space_create(message);
+        success = do_space_create(message);
     } break;
     case SA_OPCODE_SPACE_DESTROY: {
-        do_space_destroy(message);
+        success = do_space_destroy(message);
     } break;
     case SA_OPCODE_SPACE_MOVE: {
-        do_space_move(message);
+        success = do_space_move(message);
     } break;
     case SA_OPCODE_WINDOW_MOVE: {
-        do_window_move(message);
+        success = do_window_move(message);
     } break;
     case SA_OPCODE_WINDOW_OPACITY: {
-        do_window_opacity(message);
+        success = do_window_opacity(message);
     } break;
     case SA_OPCODE_WINDOW_OPACITY_FADE: {
-        do_window_opacity_fade(message);
+        success = do_window_opacity_fade(message);
     } break;
     case SA_OPCODE_WINDOW_OPACITY_FOCUS: {
-        do_window_opacity_focus(message);
+        success = do_window_opacity_focus(message);
     } break;
     case SA_OPCODE_WINDOW_OPACITY_BATCH: {
-        do_window_opacity_batch(sockfd, message);
+        success = do_window_opacity_batch(message);
     } break;
     case SA_OPCODE_WINDOW_LAYER: {
-        do_window_layer(message);
+        success = do_window_layer(message);
     } break;
     case SA_OPCODE_WINDOW_STICKY: {
-        do_window_sticky(message);
+        success = do_window_sticky(message);
     } break;
     case SA_OPCODE_WINDOW_SHADOW: {
-        do_window_shadow(message);
+        success = do_window_shadow(message);
     } break;
     case SA_OPCODE_WINDOW_FOCUS: {
-        do_window_focus(message);
+        success = do_window_focus(message);
     } break;
     case SA_OPCODE_WINDOW_SCALE: {
-        do_window_scale(message);
+        success = do_window_scale(message);
     } break;
     case SA_OPCODE_WINDOW_SWAP_PROXY_IN: {
-        do_window_swap_proxy_in(message);
+        success = do_window_swap_proxy_in(message);
     } break;
     case SA_OPCODE_WINDOW_SWAP_PROXY_OUT: {
-        do_window_swap_proxy_out(message);
+        success = do_window_swap_proxy_out(message);
     } break;
     case SA_OPCODE_WINDOW_ORDER: {
-        do_window_order(message);
+        success = do_window_order(message);
     } break;
     case SA_OPCODE_WINDOW_ORDER_IN: {
-        do_window_order_in(message);
+        success = do_window_order_in(message);
     } break;
     case SA_OPCODE_WINDOW_LIST_TO_SPACE: {
-        do_window_list_move_to_space(message);
+        success = do_window_list_move_to_space(message);
     } break;
     case SA_OPCODE_WINDOW_TO_SPACE: {
-        do_window_move_to_space(message);
+        success = do_window_move_to_space(message);
     } break;
     }
+
+    char reply = success ? SA_REPLY_DONE : SA_REPLY_REFUSED;
+    payload_reply(sockfd, &reply, sizeof(reply));
 }
 
 // The complete framed request, including its header, has one deadline.
@@ -1152,6 +1205,7 @@ static inline bool read_message(int sockfd, char *message)
     if (bytes_to_read <= 0 || bytes_to_read >= SA_SOCKET_BUFF_LEN) return false;
     if (!yabai_socket_read_exact_before_deadline(sockfd, message, bytes_to_read, deadline)) return false;
     message_end = message + bytes_to_read;
+
     return true;
 }
 
@@ -1211,21 +1265,27 @@ static bool start_daemon(char *socket_path)
     }
 
     if (bind(daemon_sockfd, (struct sockaddr *) &socket_address, sizeof(socket_address)) == -1) {
-        return false;
+        goto fail;
     }
 
     if (chmod(socket_path, 0600) != 0) {
-        return false;
+        goto fail;
     }
 
     if (listen(daemon_sockfd, SOMAXCONN) == -1) {
-        return false;
+        goto fail;
     }
 
     init_instances();
-    pthread_create(&daemon_thread, NULL, &handle_connection, NULL);
+    if (pthread_create(&daemon_thread, NULL, &handle_connection, NULL) != 0) {
+        goto fail;
+    }
 
     return true;
+
+fail:
+    close(daemon_sockfd);
+    return false;
 }
 
 __attribute__((constructor))

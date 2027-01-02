@@ -1,7 +1,7 @@
 //
 // The payload's request handling outside Dock: replies to a daemon that has
-// gone, the bound on reading a request, the pattern search's bound and the
-// window scale handler. payload.m is compiled in with its constructor
+// gone, the answer to every request, the bound on reading a request, the
+// pattern search's bound, and the window scale and space handlers. payload.m is compiled in with its constructor
 // disabled and SkyLight stubbed (skylight.c).
 //
 
@@ -26,9 +26,12 @@
 #include <sys/un.h>
 #include <time.h>
 
-// Keeps load_payload from starting the socket daemon when the test loads.
+// Keeps load_payload from starting the socket daemon when the test loads, and
+// runs what the payload hands to Dock's main thread in place.
 #define constructor unused
+#define dispatch_sync(queue, ...) (__VA_ARGS__)()
 #include "payload.m"
+#undef dispatch_sync
 #undef constructor
 
 #include "skylight.c"
@@ -282,6 +285,116 @@ static void test_proxy_swap_atomicity(void)
     assert(stub_transaction_commits == 1 && stub_transaction_alpha_sets == 1);
 }
 
+// Hands the request to the handlers and returns the one byte they answer.
+static char request_reply(void)
+{
+    int fds[2];
+    assert(socketpair(AF_UNIX, SOCK_STREAM, 0, fds) == 0);
+
+    message_end = request_end;
+    @autoreleasepool {
+        handle_message(fds[1], request);
+    }
+    close(fds[1]);
+
+    char reply[2];
+    assert(read(fds[0], reply, sizeof(reply)) == 1);
+    close(fds[0]);
+    return reply[0];
+}
+
+// The daemon takes silence for a request that was lost, so every opcode is
+// answered, a truncated request and an unknown opcode with a refusal.
+static void test_every_request_is_answered(void)
+{
+    for (int op = SA_OPCODE_HANDSHAKE + 1; op <= SA_OPCODE_WINDOW_OPACITY_BATCH + 2; ++op) {
+        request_begin(op);
+        assert(request_reply() == SA_REPLY_REFUSED);
+    }
+
+    uint32_t wid = 1;
+    int layer = 4;
+    request_begin(SA_OPCODE_WINDOW_LAYER);
+    request_pack(wid);
+    request_pack(layer);
+    assert(request_reply() == SA_REPLY_DONE);
+}
+
+// Dock's spaces controller, as far as the space handlers look into it: one
+// display with the Spaces 1 and 2.
+@interface TestSpace : NSObject { uint64_t spid; }
+- (id)initWithSpid:(uint64_t)value;
+- (uint64_t)spid;
+@end
+@implementation TestSpace
+- (id)initWithSpid:(uint64_t)value { if ((self = [super init])) spid = value; return self; }
+- (uint64_t)spid { return spid; }
+@end
+
+@interface TestDisplaySpace : NSObject { @public id _currentSpace; }
+@end
+@implementation TestDisplaySpace
+@end
+
+@interface TestDockSpaces : NSObject { @public NSArray *_displaySpaces; NSMutableArray *spaces; }
+- (NSArray *)spacesForDisplay:(CFStringRef)display;
+- (id)currentSpaceForDisplayUUID:(CFStringRef)display;
+@end
+@implementation TestDockSpaces
+- (NSArray *)spacesForDisplay:(CFStringRef)display { return spaces; }
+- (id)currentSpaceForDisplayUUID:(CFStringRef)display { return ((TestDisplaySpace *) _displaySpaces[0])->_currentSpace; }
+@end
+
+static void test_remove_space(id space, id display_space, id controller, uint64_t a, uint64_t b)
+{
+    [((TestDockSpaces *) controller)->spaces removeObject:space];
+}
+
+static char request_space(enum sa_opcode op, uint64_t sid)
+{
+    request_begin(op);
+    request_pack(sid);
+    return request_reply();
+}
+
+static void test_space_requests(void)
+{
+    TestSpace *first = [[TestSpace alloc] initWithSpid:1];
+    TestSpace *second = [[TestSpace alloc] initWithSpid:2];
+    TestDisplaySpace *display = [[TestDisplaySpace alloc] init];
+    TestDockSpaces *controller = [[TestDockSpaces alloc] init];
+    display->_currentSpace = [first retain];
+    controller->_displaySpaces = [[NSArray alloc] initWithObjects:display, nil];
+    controller->spaces = [[NSMutableArray alloc] initWithObjects:first, second, nil];
+
+    dock_spaces = controller;
+    remove_space_fp = (uint64_t) test_remove_space;
+    macOSSequoia = true;
+    stub_space_display = CFSTR("display");
+
+    // A Space that Dock does not list cannot be shown or destroyed.
+    assert(request_space(SA_OPCODE_SPACE_FOCUS, 3) == SA_REPLY_REFUSED);
+    assert(request_space(SA_OPCODE_SPACE_DESTROY, 3) == SA_REPLY_REFUSED);
+    assert(display->_currentSpace == first);
+
+    assert(request_space(SA_OPCODE_SPACE_FOCUS, 2) == SA_REPLY_DONE);
+    assert(display->_currentSpace == second);
+    assert(request_space(SA_OPCODE_SPACE_FOCUS, 2) == SA_REPLY_DONE);
+
+    // WindowServer names a Space that Dock does not list after the active one
+    // is destroyed: Dock must not be left without a current Space.
+    stub_current_space = 2;
+    assert(request_space(SA_OPCODE_SPACE_DESTROY, 2) == SA_REPLY_DONE);
+    assert(controller->spaces.count == 1);
+    assert(display->_currentSpace == second);
+
+    dock_spaces = nil;
+    remove_space_fp = 0;
+    macOSSequoia = false;
+    stub_space_display = NULL;
+    stub_current_space = 0;
+}
+
 int main(void)
 {
     test_reply_to_closed_daemon();
@@ -290,7 +403,9 @@ int main(void)
     test_pattern_search_bounds();
     test_window_scale();
     test_proxy_swap_atomicity();
+    test_every_request_is_answered();
+    test_space_requests();
 
-    puts("payload: replies, read timeout, pattern bounds, scale and proxy swap passed");
+    puts("payload: replies, read timeout, pattern bounds, scale, proxy swap and spaces passed");
     return 0;
 }

@@ -58,9 +58,20 @@ daemon waits for an answer, so a peer that stops sending, or sends a byte at
 a time, cannot hold the one thread that serves requests. A daemon that stopped
 waiting before its connection was accepted fails the peer check, so its
 request is not read.
-Replies, the handshake and the status byte of an opacity batch, are sent with
-`MSG_NOSIGNAL`: a daemon that stopped waiting has closed its end, and Dock
-neither ignores nor catches `SIGPIPE`.
+
+Every request but the handshake is answered with one byte once its handler has
+run: `k` when it was carried out, `e` when the payload gave it up, because the
+request was malformed, a Dock lookup had failed, or Dock does not know the Space.
+`k` does not cover the status of the WindowServer calls a handler makes. The
+daemon counts a request as done only on `k`. Silence for a second, or a
+connection closed without an answer, leaves a request unconfirmed: Dock may still
+carry it out, so `space --focus` reports an error then, and uses its gesture only
+when the payload cannot be reached or refuses. Payloads before 8.1.0 answered
+only the handshake and opacity batches, so with one of them still loaded the
+daemon reports errors for requests that worked, until `--load-sa` replaces it.
+
+Replies are sent with `MSG_NOSIGNAL`: a daemon that stopped waiting has closed its
+end, and Dock neither ignores nor catches `SIGPIPE`.
 
 The handshake reply is `OSAX_VERSION`, a NUL, and a `uint32_t` of attribute
 bits, one per lookup that succeeded:
@@ -176,5 +187,5 @@ carries the change, without pre-release suffix: a payload changed for 8.1.0 is
 for the other. A release that leaves the payload alone keeps the version, and
 with it the payload already loaded in Dock.
 
-The current `OSAX_VERSION`, `2.1.31-lcs.16`, predates this scheme
-(`<original version>-lcs.<n>`) and stays until the payload next changes.
+Payloads up to `2.1.31-lcs.16`, which yabai carried until 8.0.6, predate this
+scheme (`<original version>-lcs.<n>`).
