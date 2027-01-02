@@ -344,7 +344,11 @@ enum space_op_error space_manager_focus_space(uint64_t sid)
     bool is_animating = display_manager_display_is_animating(new_did);
     if (is_animating) return SPACE_OP_ERROR_DISPLAY_IS_ANIMATING;
 
-    if (scripting_addition_focus_space(sid)) {
+    // A gesture on top of a switch that Dock makes late would go one Space too far.
+    enum sa_result result = scripting_addition_try_focus_space(sid);
+    if (result == SA_RESULT_UNCONFIRMED) return SPACE_OP_ERROR_SCRIPTING_ADDITION;
+
+    if (result == SA_RESULT_DONE) {
         if (focus_display) {
             display_manager_focus_display(new_did, sid);
         }

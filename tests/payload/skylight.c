@@ -1,7 +1,8 @@
 //
 // SkyLight as payload.m sees it, for the targets that compile the payload
 // outside Dock: no call reaches WindowServer. The window scale handler reads a
-// window's bounds and transform; tests set what it reads and see what it sets.
+// window's bounds and transform, the space handlers a Space's display and the
+// current Space; tests set what they read and see what they set.
 //
 
 static CGRect stub_window_bounds = { { 0, 0 }, { 800, 600 } };
@@ -11,6 +12,8 @@ static CGAffineTransform stub_window_transform_set;
 static int stub_transaction_creates;
 static int stub_transaction_commits;
 static int stub_transaction_alpha_sets;
+static CFStringRef stub_space_display;
+static uint64_t stub_current_space;
 
 int SLSMainConnectionID(void) { return 0; }
 CGError SLSGetConnectionPSN(int cid, ProcessSerialNumber *psn) { *psn = (ProcessSerialNumber) {0}; return 0; }
@@ -36,8 +39,8 @@ CGError SLSSetWindowTransform(int cid, uint32_t wid, CGAffineTransform t)
 }
 CGError SLSOrderWindow(int cid, uint32_t wid, int order, uint32_t rel_wid) { return 0; }
 void SLSManagedDisplaySetCurrentSpace(int cid, CFStringRef display_ref, uint64_t sid) {}
-uint64_t SLSManagedDisplayGetCurrentSpace(int cid, CFStringRef display_ref) { return 0; }
-CFStringRef SLSCopyManagedDisplayForSpace(int cid, uint64_t sid) { return NULL; }
+uint64_t SLSManagedDisplayGetCurrentSpace(int cid, CFStringRef display_ref) { return stub_current_space; }
+CFStringRef SLSCopyManagedDisplayForSpace(int cid, uint64_t sid) { return stub_space_display ? CFRetain(stub_space_display) : NULL; }
 CFArrayRef SLSCopyManagedDisplaySpaces(int cid) { return NULL; }
 CGError SLSMoveManagedSpaceToDisplayIndex(int cid, uint64_t sid, CFStringRef display_uuid, uint32_t index) { return 0; }
 void SLSMoveWindowsToManagedSpace(int cid, CFArrayRef window_list, uint64_t sid) {}

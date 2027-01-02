@@ -5,7 +5,7 @@
 
 #define SA_SOCKET_BUFF_LEN 0x1000
 
-#define OSAX_VERSION                "2.1.31-lcs.16"
+#define OSAX_VERSION                "8.1.0"
 
 #define SA_OPACITY_BATCH_MAX 400
 
@@ -37,6 +37,13 @@ enum sa_opacity_phase
                                      OSAX_ATTRIB_MOV_SPACE | \
                                      OSAX_ATTRIB_SET_WINDOW | \
                                      OSAX_ATTRIB_ANIM_TIME)
+
+// The one byte that answers every request but the handshake.
+enum sa_reply
+{
+    SA_REPLY_DONE                   = 'k',
+    SA_REPLY_REFUSED                = 'e'
+};
 
 enum sa_opcode
 {

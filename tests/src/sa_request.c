@@ -1,13 +1,16 @@
 // A scripting-addition request must fit the payload's message size; one that
-// does not is refused before it is built past its buffer or sent.
+// does not is refused before it is built past its buffer or sent. It has
+// succeeded only when the payload says so.
 
 struct sa_request_listener
 {
     int sockfd;
     int received;
+    char reply; // Sent after the request unless it is 0.
+    useconds_t delay;
 };
 
-// Reads one request as the payload does, length first, and hangs up.
+// Reads one request as the payload does, length first, answers and hangs up.
 static void *sa_request_serve(void *context)
 {
     struct sa_request_listener *listener = context;
@@ -29,8 +32,22 @@ static void *sa_request_serve(void *context)
         listener->received = sizeof(length) + received;
     }
 
+    usleep(listener->delay);
+    if (listener->reply) send(sockfd, &listener->reply, 1, MSG_NOSIGNAL);
     close(sockfd);
     return NULL;
+}
+
+static enum sa_result sa_request_focus(struct sa_request_listener *listener, char reply, useconds_t delay)
+{
+    listener->reply = reply;
+    listener->delay = delay;
+
+    pthread_t server;
+    pthread_create(&server, NULL, sa_request_serve, listener);
+    enum sa_result result = scripting_addition_try_focus_space(1);
+    pthread_join(server, NULL);
+    return result;
 }
 
 static TEST_SIG(sa_request_bounds)
@@ -45,7 +62,7 @@ static TEST_SIG(sa_request_bounds)
     struct sockaddr_un address = { .sun_family = AF_UNIX };
     snprintf(address.sun_path, sizeof(address.sun_path), "%s", path);
 
-    struct sa_request_listener listener = { .sockfd = socket(AF_UNIX, SOCK_STREAM, 0) };
+    struct sa_request_listener listener = { .sockfd = socket(AF_UNIX, SOCK_STREAM, 0), .reply = SA_REPLY_DONE };
     if (listener.sockfd == -1) return false;
     if (bind(listener.sockfd, (struct sockaddr *) &address, sizeof(address)) != 0 || listen(listener.sockfd, 4) != 0) {
         close(listener.sockfd);
@@ -73,8 +90,17 @@ static TEST_SIG(sa_request_bounds)
     struct pollfd pending = { .fd = listener.sockfd, .events = POLLIN };
     TEST_CHECK(poll(&pending, 1, 0), 0);
 
-    memcpy(g_sa_socket_file, saved_path, sizeof(saved_path));
+    TEST_CHECK(sa_request_focus(&listener, SA_REPLY_DONE, 0), SA_RESULT_DONE);
+    TEST_CHECK(listener.received, 11);
+    TEST_CHECK(sa_request_focus(&listener, SA_REPLY_REFUSED, 0), SA_RESULT_FAILED);
+
+    // Dock went away, or answers after the daemon stopped waiting.
+    TEST_CHECK(sa_request_focus(&listener, 0, 0), SA_RESULT_UNCONFIRMED);
+    TEST_CHECK(sa_request_focus(&listener, SA_REPLY_DONE, 1200000), SA_RESULT_UNCONFIRMED);
+
     close(listener.sockfd);
     unlink(path);
+    TEST_CHECK(scripting_addition_try_focus_space(1), SA_RESULT_FAILED);
+    memcpy(g_sa_socket_file, saved_path, sizeof(saved_path));
     return result;
 }

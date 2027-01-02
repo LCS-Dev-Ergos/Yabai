@@ -166,5 +166,11 @@ int main(int argc, char **argv)
     // NOTE: Dock applies space changes asynchronously after acknowledging.
     usleep(300000);
     do_spaces();
+
+    if (reply[0] != SA_REPLY_DONE) {
+        fprintf(stderr, reply[0] == SA_REPLY_REFUSED ? "the payload refused the request\n" : "the payload did not answer\n");
+        return 1;
+    }
+
     return 0;
 }
