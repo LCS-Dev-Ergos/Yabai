@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- `space --navigate step next|prev`, for scripts: like `focus`, but requests less than 75 ms apart each move a Desktop instead of counting as a held key
+
 ### Changed
 - The payload answers every request, and its version is now `8.1.0`: `sudo yabai --load-sa` installs it and restarts Dock. Run it after updating: until the new payload is loaded, commands that go through Dock work but report an error
 

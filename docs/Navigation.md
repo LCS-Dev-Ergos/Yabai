@@ -8,16 +8,23 @@ yabai -m space --navigate focus next crossfade 0.25
 yabai -m space --navigate focus next veil 0.25
 yabai -m space --navigate focus prev 0.95 0.1
 yabai -m space --navigate focus 3 crossfade 0.25
+yabai -m space --navigate step next
 yabai -m space --navigate move 3 0.95 0.1
 ```
 
-The arguments are the action (`focus` or `move`), a Space selector and,
+The arguments are the action (`focus`, `step` or `move`), a Space selector and,
 optionally, the effect and its duration in `[0,1]` seconds. The effect is
 `crossfade`, a [crossfade of the display](Effects.md#desktop-crossfade), `veil`,
 a [veil over the display](Effects.md#desktop-veil), or the starting opacity in
 `(0,1]` of the destination's windows. A zero duration disables it. A request
 that names neither takes both from the daemon's settings when it is read, so a
 key binding can stay the same while they change.
+
+`step` is `focus` for senders without a key, such as scripts and mouse or
+trackpad tools. A `focus next` that follows another within 75 ms, with no key
+released since, counts as the repeat of a held key, so that a held key stops
+with its release; from a script, steps can be lost that way. Every `step next`
+counts.
 
 ## Effect Settings
 

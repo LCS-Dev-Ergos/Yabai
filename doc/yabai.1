@@ -2,12 +2,12 @@
 .\"     Title: yabai
 .\"    Author: [see the "AUTHOR(S)" section]
 .\" Generator: Asciidoctor 2.0.26
-.\"      Date: 2026-12-29
+.\"      Date: 2027-01-02
 .\"    Manual: Yabai Manual
 .\"    Source: Yabai
 .\"  Language: English
 .\"
-.TH "YABAI" "1" "2026-12-29" "Yabai" "Yabai Manual"
+.TH "YABAI" "1" "2027-01-02" "Yabai" "Yabai Manual"
 .ie \n(.g .ds Aq \(aq
 .el       .ds Aq '
 .ss \n[.ss] 0
@@ -492,7 +492,7 @@ yabai \-m space [\fI<SPACE_SEL>\fP] \fI<COMMAND>\fP
 Focus the given space.
 .RE
 .sp
-\fB\-\-navigate\fP \fIfocus|move\fP \fI<SPACE_SEL>\fP [\fIcrossfade|veil|<0\-1>\fP \fI<0\-1>\fP]
+\fB\-\-navigate\fP \fIfocus|step|move\fP \fI<SPACE_SEL>\fP [\fIcrossfade|veil|<0\-1>\fP \fI<0\-1>\fP]
 .RS 4
 Switch to the given space with an effect, for key bindings and bars.
 .br
@@ -503,6 +503,8 @@ The effect is \fIcrossfade\fP, \fIveil\fP or the starting opacity of the destina
 Without them, \fBnavigation_effect_type\fP and \fBnavigation_effect_duration\fP choose; \fBnavigation_effect\fP \fIoff\fP shows none.
 .br
 Presses of \fInext\fP and \fIprev\fP that arrive while one waits are merged.
+.br
+With \fIfocus\fP, \fInext\fP and \fIprev\fP repeated within 75 ms count as a held key and can move one space between them; with \fIstep\fP, for scripts, each one moves a space.
 .br
 System Integrity Protection must be partially disabled.
 .RE
