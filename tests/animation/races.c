@@ -1,9 +1,10 @@
 // Window animations, see src/windows/window_manager/animation.c, with SkyLight,
 // Dock, JankyBorders and the display link simulated: no request to Dock or
 // JankyBorders holds the animation lock, a JankyBorders that stops reading does
-// not stop an animation, a replaced animation's frames race with nothing (run
-// under thread-sanitize), an unknown easing is linear, and an animation that
-// cannot be set up moves its windows directly.
+// not stop an animation, windows that stay in place are not animated, a replaced
+// animation's frames race with nothing (run under thread-sanitize), an unknown
+// easing is linear, and an animation that cannot be set up moves its windows
+// directly.
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <CoreVideo/CoreVideo.h>
@@ -175,12 +176,13 @@ static bool scripting_addition_swap_window_proxy_out(struct window_animation *li
 
 // SkyLight: windows 1 and 2 sit at (10, 20), 100 x 50. Captures fail, so
 // proxies have no window of their own, as when a capture is refused.
-static bool fail_connection;
+static int g_connection = 1;
+static bool fail_connection, fail_bounds;
 static int connections;
 
 static CGError SLSNewConnection(int zero, int *cid) { if (fail_connection) return kCGErrorFailure; *cid = 7; ++connections; return kCGErrorSuccess; }
 static CGError SLSReleaseConnection(int cid) { --connections; return kCGErrorSuccess; }
-static CGError SLSGetWindowBounds(int cid, uint32_t wid, CGRect *frame) { *frame = CGRectMake(10, 20, 100, 50); return kCGErrorSuccess; }
+static CGError SLSGetWindowBounds(int cid, uint32_t wid, CGRect *frame) { if (fail_bounds) return kCGErrorFailure; *frame = CGRectMake(10, 20, 100, 50); return kCGErrorSuccess; }
 static CGError SLSGetWindowAlpha(int cid, uint32_t wid, float *alpha) { *alpha = 1.0f; return kCGErrorSuccess; }
 static CFArrayRef SLSHWCaptureWindowList(int cid, uint32_t *list, int count, uint32_t options) { return NULL; }
 static CGError SLSDisableUpdate(int cid) { return kCGErrorSuccess; }
@@ -270,7 +272,7 @@ static void frame(void *context, double t)
 static void reset(void)
 {
     requests = swaps_in = swaps_out = frame_writes = notification_count = 0;
-    fail_connection = fail_link = false;
+    fail_connection = fail_link = fail_bounds = false;
     allocations_left = -1;
     link_context = NULL;
     g_bs_port = 1;
@@ -292,6 +294,34 @@ static void test_finish_without_lock(void)
     assert(swaps_out == 1 && requests >= 3);
     assert(!table_find(&g_window_manager.window_animations_table, &windows[0].id));
     assert(!table_find(&g_window_manager.window_animations_table, &windows[1].id));
+    assert(connections == 0 && links == 0);
+}
+
+// Windows already at their frames are not animated, only given them again; one
+// that moves, is being animated or has unknown bounds animates them all.
+static void test_still_windows(void)
+{
+    reset();
+    struct window_capture list[2] = { { &windows[0], 10, 20, 100, 50 }, { &windows[1], 10.5f, 20, 99.5f, 50 } };
+    window_manager_animate_window_list(list, 2);
+    window_manager_animate_window(list[0]);
+    assert(frame_writes == 9 && !link_context && swaps_in == 0);
+
+    fail_bounds = true;
+    window_manager_animate_window_list(list, 2);
+    assert(swaps_in == 1 && link_context);
+    frame(link_context, 1.0);
+
+    reset();
+    list[1].w = 101;
+    window_manager_animate_window_list(list, 2);
+    assert(swaps_in == 1);
+    void *replaced = link_context;
+    window_manager_animate_window(list[0]);
+    assert(swaps_in == 2 && link_context != replaced);
+
+    frame(replaced, 1.0);
+    frame(link_context, 1.0);
     assert(connections == 0 && links == 0);
 }
 
@@ -449,6 +479,7 @@ int main(void)
     alarm(60);
 
     test_finish_without_lock();
+    test_still_windows();
     test_replace_without_lock();
     test_blocked_borders();
     test_unknown_easing();
