@@ -3,7 +3,7 @@
 // A navigation waits on WindowServer and applications for tens of
 // milliseconds, while a held key repeats every 30 ms. Queuing every request
 // would keep switching long after the key is released. The accept thread
-// therefore lets a `space --navigate focus next|prev` request join the one
+// therefore lets a `space --navigate focus|step next|prev` request join the one
 // already waiting in the event queue, and answers it at once.
 //
 // A key repeat, which arrives less than SPACE_NAVIGATION_REPEAT_NS after the
@@ -24,10 +24,14 @@
 // shortly before the previous request makes a request a press however soon
 // it came. The previous request may have reached us after its own key was
 // released, when skhd, the shell or the client was slow, by up to
-// SPACE_NAVIGATION_RELEASE_NS. Requests sent without a key, as by a script,
-// only have the timing.
+// SPACE_NAVIGATION_RELEASE_NS.
+//
+// Requests sent without a key, as by a script, only have the timing. A sender
+// that wants every request to count says `step` instead of `focus`: such a
+// request is a press whatever its timing.
 
 #define SPACE_NAVIGATION_ABSOLUTE 2
+#define SPACE_NAVIGATION_PRESS    3 // Times the direction, for `step`.
 
 #define SPACE_NAVIGATION_REPEAT_NS  75000000ULL
 #define SPACE_NAVIGATION_RELEASE_NS 150000000ULL
@@ -99,7 +103,8 @@ static bool space_navigation_request_index(const char *token)
 // Returns 1 for `space --navigate focus next [<effect> <duration>]`, where the
 // effect is crossfade, veil or a starting opacity, -1 for prev, and 0 for
 // anything else, including an incomplete message. Without an effect the
-// daemon's settings choose it. A decimal index returns
+// daemon's settings choose it. With `step` for focus the direction is
+// multiplied by SPACE_NAVIGATION_PRESS. A decimal index returns
 // SPACE_NAVIGATION_ABSOLUTE: it carries timing but is never coalesced.
 static int space_navigation_request_direction(const char *bytes, int length)
 {
@@ -122,15 +127,19 @@ static int space_navigation_request_direction(const char *bytes, int length)
     }
 
     if ((count != 5 && count != 7) || *token[count - 1] != '\0') return 0;
-    if (strcmp(token[0], "space") != 0 || strcmp(token[1], "--navigate") != 0 || strcmp(token[2], "focus") != 0) return 0;
+    if (strcmp(token[0], "space") != 0 || strcmp(token[1], "--navigate") != 0) return 0;
+
+    bool press = strcmp(token[2], "step") == 0;
+    if (!press && strcmp(token[2], "focus") != 0) return 0;
+
     if (count == 7) {
         if (strcmp(token[4], "crossfade") != 0 && strcmp(token[4], "veil") != 0
             && !space_navigation_request_number(token[4], false)) return 0;
         if (!space_navigation_request_number(token[5], true)) return 0;
     }
 
-    if (strcmp(token[3], "next") == 0) return 1;
-    if (strcmp(token[3], "prev") == 0) return -1;
+    if (strcmp(token[3], "next") == 0) return press ? SPACE_NAVIGATION_PRESS : 1;
+    if (strcmp(token[3], "prev") == 0) return press ? -SPACE_NAVIGATION_PRESS : -1;
     if (space_navigation_request_index(token[3])) return SPACE_NAVIGATION_ABSOLUTE;
 
     return 0;
@@ -148,7 +157,9 @@ static double space_navigation_seconds_since_key_up(void)
 static bool space_navigation_queue_join(int sockfd, int direction, uint64_t now)
 {
     bool absolute = direction == SPACE_NAVIGATION_ABSOLUTE;
+    bool press = abs(direction) == SPACE_NAVIGATION_PRESS;
     if (absolute) direction = 0;
+    if (press) direction /= SPACE_NAVIGATION_PRESS;
     bool joined = false;
     double key_up = direction ? space_navigation_seconds_since_key_up() : 0.0;
 
@@ -157,7 +168,7 @@ static bool space_navigation_queue_join(int sockfd, int direction, uint64_t now)
     struct space_navigation_group *last = g_space_navigation_queue.last;
     uint64_t since = now - g_space_navigation_queue.time;
     bool released = key_up * 1e9 < (double) (since + SPACE_NAVIGATION_RELEASE_NS);
-    bool repeat = direction && direction == g_space_navigation_queue.direction
+    bool repeat = !press && direction && direction == g_space_navigation_queue.direction
                && since < SPACE_NAVIGATION_REPEAT_NS && !released;
 
     if (direction) {

@@ -154,8 +154,9 @@ static void space_navigation_run_request(FILE *rsp, char **message)
     struct token action = get_token(message);
     bool move = token_equals(action, "move");
 
-    if (!move && !token_equals(action, "focus")) {
-        daemon_fail(rsp, "navigate expects focus or move.\n");
+    // Admission has already told the two apart: step only never counts as a key repeat.
+    if (!move && !token_equals(action, "focus") && !token_equals(action, "step")) {
+        daemon_fail(rsp, "navigate expects focus, step or move.\n");
         return;
     }
 
